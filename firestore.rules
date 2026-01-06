@@ -69,16 +69,21 @@ service cloud.firestore {
     
     // Rules for the top-level 'transactions' collection.
     match /transactions/{transactionId} {
-        // For a LIST (query) operation, there is no `resource` or `request.resource`. 
-        // The query itself must be secure. The client-side queries are already filtering by familyId.
-        // This rule ensures that any document read (get or list) or written must match the user's familyId.
-        allow read, write: if isSignedIn() && 
-                            (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                             (
-                               (request.method in ['get', 'list'] && getUserProfile(request.auth.uid).familyId == resource.data.familyId) ||
-                               (request.method in ['create', 'update', 'delete'] && getUserProfile(request.auth.uid).familyId == request.resource.data.familyId)
-                             )
-                            ) || isAdmin();
+        // For a GET operation on a single document, check the familyId on the document itself.
+        allow get: if isSignedIn() && 
+                      (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                       getUserProfile(request.auth.uid).familyId == resource.data.familyId) || isAdmin();
+        
+        // For LIST operations, the client query MUST include a `where('familyId', '==', userFamilyId)` clause.
+        // This rule ensures that the familyId in the query matches the user's familyId from their profile.
+        allow list: if isSignedIn() &&
+                      (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                       request.query.get("familyId") == getUserProfile(request.auth.uid).familyId) || isAdmin();
+
+        // For WRITE operations, check the familyId on the NEW data being written.
+        allow write: if isSignedIn() && 
+                       (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                        request.resource.data.familyId == getUserProfile(request.auth.uid).familyId) || isAdmin();
     }
   }
 }
