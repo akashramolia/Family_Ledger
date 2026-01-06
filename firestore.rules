@@ -7,43 +7,33 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Helper to get the requesting user's profile data
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-    
-    // Helper to check if the user has an 'Admin' role
-    function isAdmin() {
-      return isSignedIn() && getUserData().role == 'Admin';
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
     }
 
-    // Rules for user profiles
+    function isOwnProfile(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      // Check for the existence of the user profile document before accessing its data
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData(request.auth.uid).role == 'Admin';
+    }
+
     match /users/{userId} {
-      // Allow users to read their own profile, and admins to read any profile
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      // Admins can list all users
-      allow list: if isAdmin();
-      // A user can create their own profile document
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      // A user can update their own profile, admins can update any
-      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      // Only admins can delete user profiles
+      allow read: if isOwnProfile(userId) || isAdmin();
+      allow create: if isOwnProfile(userId);
+      allow update: if isOwnProfile(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Rules for families
     match /families/{familyId} {
-      // Allow a user to read the family document if their profile's familyId matches
-      allow get: if isSignedIn() && (getUserData().familyId == familyId || isAdmin());
-      // Admins can list all families
-      allow list: if isAdmin();
-      // Allow any signed-in user to create a family (initial setup)
-      allow create: if isSignedIn();
-      // Only admins can update or delete families
-      allow update, delete: if isAdmin();
+      // Any signed in user can read family data. This is often needed for UI selectors.
+      // Writes are restricted.
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
     
-    // Rules for transaction categories
     match /transactionHeads/{transactionHeadId} {
       // Any signed-in user can read the transaction categories
       allow read: if isSignedIn();
@@ -51,15 +41,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
-    // Rules for the top-level transactions collection
     match /transactions/{transactionId} {
-      // A user can only read transactions that belong to their family.
-      // This is the crucial rule that allows the dashboard queries to work.
-      allow read: if isSignedIn() && getUserData().familyId == resource.data.familyId;
+      // For reads (get, list), allow if the user is an admin OR if the document's familyId matches the user's profile familyId.
+      // A 'list' query from the client MUST include a `where('familyId', '==', ...)` clause for this to work for non-admins.
+      allow read: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && resource.data.familyId == getUserData(request.auth.uid).familyId);
 
-      // A user can only create/update/delete a transaction if its familyId
-      // matches their own profile's familyId.
-      allow write: if isSignedIn() && request.resource.data.familyId == getUserData().familyId;
+      // For writes (create, update, delete), allow if the user is an admin OR if the incoming document's familyId matches the user's profile familyId.
+      allow write: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && request.resource.data.familyId == getUserData(request.auth.uid).familyId);
     }
   }
 }
