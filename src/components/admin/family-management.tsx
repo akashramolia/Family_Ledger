@@ -90,6 +90,8 @@ export function FamilyManagement() {
   const handleDeleteFamily = async (familyId: string) => {
     if (!firestore) return;
     try {
+      // Note: This only deletes the family document.
+      // Sub-collections (members, transactions) will NOT be deleted automatically.
       const docRef = doc(firestore, 'families', familyId);
       await deleteDoc(docRef);
       toast({
@@ -160,7 +162,7 @@ export function FamilyManagement() {
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {creator ? creator.name : 'Unknown'}
+                      {creator ? creator.name : (family.createdBy || 'Unknown')}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {family.createdAt ? formatDate(family.createdAt) : 'N/A'}

@@ -28,22 +28,33 @@ type FamilyDialogProps = {
 
 export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: FamilyDialogProps) {
   const [name, setName] = useState('');
+  const [didSave, setDidSave] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (family) {
-      setName(family.name);
-    } else {
-      setName('');
+    if (isOpen) {
+      if (family) {
+        setName(family.name);
+      } else {
+        setName('');
+      }
+      setDidSave(false);
     }
   }, [family, isOpen]);
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open && didSave) {
+      onSave(); // Trigger refresh only when closing after a save
+    }
+    setIsOpen(open);
+  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
       toast({
-        variant: "destructive",
-        title: "Family name is required.",
+        variant: 'destructive',
+        title: 'Family name is required.',
       });
       return;
     }
@@ -56,16 +67,16 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
         const familyRef = doc(firestore, 'families', family.id);
         await setDoc(familyRef, { name }, { merge: true });
         toast({
-          title: "Family updated",
+          title: 'Family updated',
           description: `The family name has been changed to "${name}".`,
         });
       } else {
         // Creating new family
         if (!user) {
           toast({
-            variant: "destructive",
-            title: "Authentication error",
-            description: "You must be logged in to create a family.",
+            variant: 'destructive',
+            title: 'Authentication error',
+            description: 'You must be logged in to create a family.',
           });
           return;
         }
@@ -77,23 +88,23 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
         };
         await addDoc(familiesCollection, newFamily);
         toast({
-          title: "Family created",
+          title: 'Family created',
           description: `The "${name}" family has been created.`,
         });
       }
-      onSave(); // Re-fetch data on parent
+      setDidSave(true);
       setIsOpen(false);
     } catch (error) {
        toast({
-        variant: "destructive",
-        title: "An error occurred.",
-        description: (error as Error).message || "Could not save the family.",
+        variant: 'destructive',
+        title: 'An error occurred.',
+        description: (error as Error).message || 'Could not save the family.',
       });
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{family ? 'Edit' : 'Create'} Family</DialogTitle>
