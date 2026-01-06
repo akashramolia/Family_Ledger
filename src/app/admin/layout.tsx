@@ -1,3 +1,5 @@
+'use client';
+
 import {
   SidebarProvider,
   Sidebar,
@@ -9,20 +11,39 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { users } from '@/lib/data';
+import { useUser, useAuth, initiateAnonymousSignIn } from '@/firebase';
 import { Logo } from '@/components/icons';
 import { LayoutDashboard, Users, FileText, LogOut, Settings } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect } from 'react';
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const currentUser = users.find((u) => u.role === 'Admin');
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [isUserLoading, user, auth]);
 
-  if (!currentUser) {
-    return <div>User not found</div>;
+  if (isUserLoading || !user) {
+    return <div>Loading admin user...</div>;
+  }
+  
+  // This is a temporary User object for the UI, 
+  // until we have user profiles in Firestore
+  const displayUser = {
+      id: user.uid,
+      name: 'Admin User',
+      email: user.email || 'admin@ledger.com',
+      role: 'Admin' as const,
+      familyId: 'fam_admin', // placeholder
+      avatarId: 'admin_avatar' // placeholder
   }
 
   return (
@@ -72,7 +93,7 @@ export default function AdminLayout({
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="flex flex-col">
-        <DashboardHeader user={currentUser} title="Admin Panel" />
+        <DashboardHeader user={displayUser} title="Admin Panel" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>

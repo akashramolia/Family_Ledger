@@ -7,7 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { families } from '@/lib/data';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import type { Family } from '@/lib/types';
+import { collection } from 'firebase/firestore';
 
 type FamilySelectorProps = {
   selectedFamilyId: string;
@@ -15,6 +17,11 @@ type FamilySelectorProps = {
 };
 
 export function FamilySelector({ selectedFamilyId, onFamilyChange }: FamilySelectorProps) {
+  const firestore = useFirestore();
+  const { data: families, isLoading } = useCollection<Family>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'families') : null, [firestore])
+  );
+
   return (
     <div className="flex items-center gap-2">
         <span className="text-sm font-medium">Viewing Family:</span>
@@ -23,11 +30,15 @@ export function FamilySelector({ selectedFamilyId, onFamilyChange }: FamilySelec
             <SelectValue placeholder="Select a family" />
         </SelectTrigger>
         <SelectContent>
-            {families.map((family) => (
-            <SelectItem key={family.id} value={family.id}>
-                {family.name}
-            </SelectItem>
-            ))}
+            {isLoading ? (
+                <SelectItem value="loading" disabled>Loading...</SelectItem>
+            ) : (
+                families?.map((family) => (
+                    <SelectItem key={family.id} value={family.id}>
+                        {family.name}
+                    </SelectItem>
+                ))
+            )}
         </SelectContent>
         </Select>
     </div>

@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,13 +23,24 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { transactionHeads } from '@/lib/data';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { cn } from '@/lib/utils';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import type { TransactionHead } from '@/lib/types';
+import { collection } from 'firebase/firestore';
 
 
 export function HeadManagement() {
+  const firestore = useFirestore();
+  const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  );
+
+  if (isLoading) {
+      return <div>Loading transaction heads...</div>
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -56,7 +69,7 @@ export function HeadManagement() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactionHeads.map((head) => (
+            {transactionHeads?.map((head) => (
               <TableRow key={head.id}>
                 <TableCell className="font-medium">{head.name}</TableCell>
                 <TableCell>

@@ -11,9 +11,10 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { generateFinancialInsights } from '@/ai/flows/generate-financial-insights';
-import { transactions, transactionHeads, users } from '@/lib/data';
 import { Sparkles, Loader2 } from 'lucide-react';
-import type { Transaction } from '@/lib/types';
+import type { Transaction, TransactionHead } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 type AIInsightsDialogProps = {
   userId: string;
@@ -23,19 +24,36 @@ type AIInsightsDialogProps = {
 export function AIInsightsDialog({ userId, familyId }: AIInsightsDialogProps) {
   const [insights, setInsights] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const firestore = useFirestore();
+
+  const transactionsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(
+      collection(firestore, 'families', familyId, 'transactions'),
+      where('userId', '==', userId)
+    );
+  }, [firestore, familyId, userId]);
+
+  const { data: userTransactions } = useCollection<Transaction>(transactionsQuery);
+
+  const { data: transactionHeads } = useCollection<TransactionHead>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  );
 
   const handleGenerateInsights = async () => {
     setIsLoading(true);
     setInsights('');
 
-    const userTransactions = transactions.filter(
-      (tx) => tx.userId === userId
-    );
+    if (!userTransactions || !transactionHeads) {
+        setInsights('Could not fetch transaction data to generate insights.');
+        setIsLoading(false);
+        return;
+    }
 
     const transactionHistoryString = userTransactions
       .map((tx: Transaction) => {
         const head = transactionHeads.find(h => h.id === tx.transactionHeadId);
-        return `${tx.date}: ${head?.type} of ${tx.amount} for ${head?.name} (${tx.mode}). Notes: ${tx.notes || 'N/A'}`;
+        return `${tx.date}: ${head?.type} of ${tx.amount} for ${head?.name} (${tx.transactionMode}). Notes: ${tx.notes || 'N/A'}`;
       })
       .join('\n');
 

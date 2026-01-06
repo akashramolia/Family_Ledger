@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Avatar,
   AvatarFallback,
@@ -19,11 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { transactions, users, transactionHeads } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import type { Transaction } from '@/lib/types';
+import type { Transaction, User, TransactionHead } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+
 
 type RecentTransactionsProps = {
   familyId: string;
@@ -31,10 +35,42 @@ type RecentTransactionsProps = {
 };
 
 export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsProps) {
-  const familyTransactions = transactions
-    .filter((tx) => tx.familyId === familyId)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, limit);
+  const firestore = useFirestore();
+
+  const transactionsQuery = useMemoFirebase(() => {
+    if (!firestore || !familyId) return null;
+    return query(
+      collection(firestore, 'families', familyId, 'transactions'),
+      orderBy('date', 'desc'),
+      firestoreLimit(limit)
+    );
+  }, [firestore, familyId, limit]);
+
+  const { data: familyTransactions, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
+
+  const { data: users, isLoading: usersLoading } = useCollection<User>(
+     useMemoFirebase(() => firestore ? collection(firestore, `families/${familyId}/members`) : null, [firestore, familyId])
+  );
+  
+  const { data: transactionHeads, isLoading: headsLoading } = useCollection<TransactionHead>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  );
+
+  if (transactionsLoading || usersLoading || headsLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Transactions</CardTitle>
+          <CardDescription>
+            A log of the most recent financial activities in your family.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div>Loading transactions...</div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -56,9 +92,9 @@ export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsPr
             </TableRow>
           </TableHeader>
           <TableBody>
-            {familyTransactions.map((tx) => {
-              const user = users.find((u) => u.id === tx.userId);
-              const head = transactionHeads.find((h) => h.id === tx.transactionHeadId);
+            {familyTransactions?.map((tx) => {
+              const user = users?.find((u) => u.id === tx.userId);
+              const head = transactionHeads?.find((h) => h.id === tx.transactionHeadId);
               const avatar = PlaceHolderImages.find((img) => img.id === user?.avatarId);
               if (!user || !head) return null;
 

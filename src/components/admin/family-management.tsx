@@ -1,3 +1,5 @@
+'use client';
+
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,11 +23,26 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { families, users } from '@/lib/data';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import type { Family, User } from '@/lib/types';
+import { collection, collectionGroup, query } from 'firebase/firestore';
 
 export function FamilyManagement() {
+  const firestore = useFirestore();
+  const { data: families, isLoading: familiesLoading } = useCollection<Family>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'families') : null, [firestore])
+  );
+  
+  const { data: users, isLoading: usersLoading } = useCollection<User>(
+    useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'members')) : null, [firestore])
+  );
+
+  if (familiesLoading || usersLoading) {
+      return <div>Loading family data...</div>
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -55,8 +72,8 @@ export function FamilyManagement() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {families.map((family) => {
-              const familyMembers = users.filter((u) => u.familyId === family.id);
+            {families?.map((family) => {
+              const familyMembers = users?.filter((u) => u.familyId === family.id) || [];
               return (
                 <TableRow key={family.id}>
                   <TableCell className="font-medium">{family.name}</TableCell>

@@ -29,6 +29,6 @@ export interface Transaction {
   transactionHeadId: string;
   amount: number;
   date: string; // ISO string
-  mode: TransactionMode;
+  transactionMode: TransactionMode;
   notes?: string;
 }

@@ -1,3 +1,5 @@
+'use client';
+
 import {
   SidebarProvider,
   Sidebar,
@@ -9,20 +11,41 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { users } from '@/lib/data';
+import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
 import { LayoutDashboard, PlusCircle, Sparkles, LogOut, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
+import { initiateAnonymousSignIn, useAuth } from '@/firebase';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const currentUser = users.find((u) => u.id === 'user1'); // Mock current user
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [isUserLoading, user, auth]);
 
-  if (!currentUser) {
-    return <div>User not found</div>;
+
+  if (isUserLoading || !user) {
+    return <div>Loading user...</div>;
+  }
+  
+  // This is a temporary User object for the UI, 
+  // until we have user profiles in Firestore
+  const displayUser = {
+      id: user.uid,
+      name: user.isAnonymous ? 'Anonymous User' : user.displayName || 'User',
+      email: user.email || 'No email',
+      role: 'Member' as const,
+      familyId: 'fam1', // placeholder
+      avatarId: 'avatar1' // placeholder
   }
 
   return (
@@ -72,7 +95,7 @@ export default function DashboardLayout({
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="flex flex-col">
-        <DashboardHeader user={currentUser} title="Dashboard" />
+        <DashboardHeader user={displayUser} title="Dashboard" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>

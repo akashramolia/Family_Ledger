@@ -1,5 +1,8 @@
 import { Family, User, TransactionHead, Transaction } from './types';
 
+// This file now only contains the structure of the data, but it is fetched from Firebase.
+// The data below is kept for reference but is no longer actively used in the components.
+
 export const families: Family[] = [
   { id: 'fam1', name: 'The Smiths' },
   { id: 'fam2', name: 'The Johnsons' },
@@ -34,21 +37,21 @@ const getTxDate = (daysAgo: number) => {
 
 export const transactions: Transaction[] = [
   // Smith Family Transactions
-  { id: 'tx1', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head1', amount: 5000, date: getTxDate(25), mode: 'Bank', notes: 'Monthly Salary' },
-  { id: 'tx2', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head1', amount: 4500, date: getTxDate(24), mode: 'Bank' },
-  { id: 'tx3', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head4', amount: 1500, date: getTxDate(23), mode: 'Bank', notes: 'Monthly Rent' },
-  { id: 'tx4', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head3', amount: 350, date: getTxDate(20), mode: 'Cash', notes: 'Weekly groceries' },
-  { id: 'tx5', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head5', amount: 150, date: getTxDate(18), mode: 'Bank', notes: 'Electricity bill' },
-  { id: 'tx6', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head6', amount: 80, date: getTxDate(15), mode: 'Cash', notes: 'Gas for car' },
-  { id: 'tx7', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head7', amount: 120, date: getTxDate(12), mode: 'Bank', notes: 'Movie tickets' },
-  { id: 'tx8', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head8', amount: 1000, date: getTxDate(10), mode: 'Bank', notes: 'Invested in VTSAX' },
-  { id: 'tx9', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head3', amount: 200, date: getTxDate(5), mode: 'Cash' },
-  { id: 'tx10', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head7', amount: 75, date: getTxDate(2), mode: 'Cash', notes: 'Dinner out' },
+  { id: 'tx1', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head1', amount: 5000, date: getTxDate(25), transactionMode: 'Bank', notes: 'Monthly Salary' },
+  { id: 'tx2', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head1', amount: 4500, date: getTxDate(24), transactionMode: 'Bank' },
+  { id: 'tx3', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head4', amount: 1500, date: getTxDate(23), transactionMode: 'Bank', notes: 'Monthly Rent' },
+  { id: 'tx4', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head3', amount: 350, date: getTxDate(20), transactionMode: 'Cash', notes: 'Weekly groceries' },
+  { id: 'tx5', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head5', amount: 150, date: getTxDate(18), transactionMode: 'Bank', notes: 'Electricity bill' },
+  { id: 'tx6', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head6', amount: 80, date: getTxDate(15), transactionMode: 'Cash', notes: 'Gas for car' },
+  { id: 'tx7', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head7', amount: 120, date: getTxDate(12), transactionMode: 'Bank', notes: 'Movie tickets' },
+  { id: 'tx8', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head8', amount: 1000, date: getTxDate(10), transactionMode: 'Bank', notes: 'Invested in VTSAX' },
+  { id: 'tx9', userId: 'user2', familyId: 'fam1', transactionHeadId: 'head3', amount: 200, date: getTxDate(5), transactionMode: 'Cash' },
+  { id: 'tx10', userId: 'user1', familyId: 'fam1', transactionHeadId: 'head7', amount: 75, date: getTxDate(2), transactionMode: 'Cash', notes: 'Dinner out' },
   
   // Johnson Family Transactions
-  { id: 'tx11', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head1', amount: 6000, date: getTxDate(26), mode: 'Bank', notes: 'Monthly Salary' },
-  { id: 'tx12', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head4', amount: 2000, date: getTxDate(22), mode: 'Bank', notes: 'Mortgage' },
-  { id: 'tx13', userId: 'user4', familyId: 'fam2', transactionHeadId: 'head3', amount: 450, date: getTxDate(19), mode: 'Bank' },
-  { id: 'tx14', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head9', amount: 500, date: getTxDate(14), mode: 'Bank', notes: 'Real estate fund' },
-  { id: 'tx15', userId: 'user4', familyId: 'fam2', transactionHeadId: 'head5', amount: 250, date: getTxDate(3), mode: 'Bank', notes: 'Gas and water bills' },
+  { id: 'tx11', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head1', amount: 6000, date: getTxDate(26), transactionMode: 'Bank', notes: 'Monthly Salary' },
+  { id: 'tx12', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head4', amount: 2000, date: getTxDate(22), transactionMode: 'Bank', notes: 'Mortgage' },
+  { id: 'tx13', userId: 'user4', familyId: 'fam2', transactionHeadId: 'head3', amount: 450, date: getTxDate(19), transactionMode: 'Bank' },
+  { id: 'tx14', userId: 'user3', familyId: 'fam2', transactionHeadId: 'head9', amount: 500, date: getTxDate(14), transactionMode: 'Bank', notes: 'Real estate fund' },
+  { id: 'tx15', userId: 'user4', familyId: 'fam2', transactionHeadId: 'head5', amount: 250, date: getTxDate(3), transactionMode: 'Bank', notes: 'Gas and water bills' },
 ];
