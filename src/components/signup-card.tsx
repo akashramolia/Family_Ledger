@@ -52,21 +52,21 @@ export function SignUpCard() {
     }
 
     try {
-      // 1. Create a new family for the user
+      // 1. Create the user in Firebase Auth first.
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // 2. Update the user's profile in Auth
+      await updateProfile(user, { displayName: values.name });
+
+      // 3. NOW that the user is authenticated, create the family.
       const familiesCollection = collection(firestore, 'families');
       const familyDocRef = await addDoc(familiesCollection, {
         name: `${values.name}'s Family`,
         createdAt: new Date().toISOString(),
-        createdBy: 'system', // Will be updated after user is created
+        createdBy: user.uid, 
       });
 
-      // 2. Create the user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
-
-      // 3. Update the user's profile in Auth
-      await updateProfile(user, { displayName: values.name });
-      
       // 4. Create the user profile document in Firestore
       const userProfile = {
         name: values.name,
@@ -78,9 +78,6 @@ export function SignUpCard() {
       
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, userProfile);
-
-      // 5. Update the family with the creator's ID
-      await setDoc(familyDocRef, { createdBy: user.uid }, { merge: true });
 
       toast({
         title: 'Account created!',
