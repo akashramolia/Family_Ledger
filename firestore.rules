@@ -48,8 +48,9 @@ service cloud.firestore {
     match /families/{familyId} {
       // Any signed in user can create a family (for signup).
       allow create: if isSignedIn();
-      // Authenticated users who are members of the family can read it.
-      allow read: if isSignedIn() && isFamilyMember(familyId);
+      // Admins can list all families. Members can only read their own.
+      allow list: if isSignedIn() && isAdmin();
+      allow get: if isSignedIn() && isFamilyMember(familyId);
       // Only admins of the family can update/delete it.
       allow update, delete: if isSignedIn() && isFamilyMember(familyId) && isAdmin();
       
