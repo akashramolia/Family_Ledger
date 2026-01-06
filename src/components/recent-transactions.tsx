@@ -42,7 +42,8 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
     if (!firestore || !familyId) return null;
     
     let baseQuery = query(
-      collection(firestore, 'families', familyId, 'transactions'),
+      collection(firestore, 'transactions'),
+      where('familyId', '==', familyId),
       orderBy('date', 'desc')
     );
 

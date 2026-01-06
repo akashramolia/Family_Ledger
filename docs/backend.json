@@ -88,11 +88,11 @@
         }
       },
       {
-        "path": "/families/{familyId}/transactions/{transactionId}",
+        "path": "/transactions/{transactionId}",
         "definition": {
           "entityName": "Transaction",
           "schema": { "$ref": "#/backend/entities/Transaction" },
-          "description": "Stores transaction data for each family."
+          "description": "Stores all transaction data for all families."
         }
       }
     ]

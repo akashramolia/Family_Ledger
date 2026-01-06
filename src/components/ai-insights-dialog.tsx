@@ -28,10 +28,14 @@ export function AIInsightsDialog({ userId, familyId }: AIInsightsDialogProps) {
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(
-      collection(firestore, 'families', familyId, 'transactions'),
-      where('userId', '==', userId)
-    );
+    
+    let baseQuery = query(collection(firestore, 'transactions'), where('familyId', '==', familyId));
+    
+    if (userId !== 'all') {
+      baseQuery = query(baseQuery, where('userId', '==', userId));
+    }
+    
+    return baseQuery;
   }, [firestore, familyId, userId]);
 
   const { data: userTransactions } = useCollection<Transaction>(transactionsQuery);

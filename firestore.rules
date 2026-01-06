@@ -11,15 +11,15 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-
-    // Helper function to get the requesting user's profile data.
-    function getMyProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    
+    // Helper function to get the user's profile data for rule checks.
+    function getUserProfile(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
     }
-
+    
     // Helper function to check if the user is an admin.
     function isAdmin() {
-      return isSignedIn() && getMyProfile().role == 'Admin';
+      return isSignedIn() && getUserProfile(request.auth.uid).role == 'Admin';
     }
 
     // Rules for the 'users' collection.
@@ -40,26 +40,19 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isAdmin();
     }
 
-    // Rules for the 'families' collection and its subcollections.
+    // Rules for the 'families' collection.
     match /families/{familyId} {
       // Any signed-in user can create a family (e.g., during initial sign-up).
       allow create: if isSignedIn();
 
-      // A user can get their own family document.
-      allow get: if isSignedIn() && getMyProfile().familyId == familyId;
+      // A user can get their own family document. Admins can get any.
+      allow get: if isSignedIn() && (getUserProfile(request.auth.uid).familyId == familyId || isAdmin());
 
-      // A user can list documents in subcollections (like transactions) if they are a member of the family. Admins can list any.
-      allow list: if isSignedIn() && (getMyProfile().familyId == familyId || isAdmin());
-
+      // A user can list documents if they are an admin.
+      allow list: if isSignedIn() && isAdmin();
+      
       // Only admins can update or delete a family document.
       allow update, delete: if isSignedIn() && isAdmin();
-      
-      // Rules for the 'transactions' subcollection.
-      match /transactions/{transactionId} {
-        // Read and write access is now implicitly handled by the parent 'list' rule.
-        // We can be more explicit here for clarity and direct document access (get, update, delete).
-        allow read, write: if isSignedIn() && getMyProfile().familyId == familyId;
-      }
     }
     
     // Rules for the 'transactionHeads' collection.
@@ -69,6 +62,17 @@ service cloud.firestore {
       
       // Only admins can create, update, or delete transaction categories.
       allow write: if isSignedIn() && isAdmin();
+    }
+    
+    // Rules for the top-level 'transactions' collection.
+    match /transactions/{transactionId} {
+      // A user can read/write a transaction if its familyId matches their own profile's familyId.
+      // Admins can read/write any transaction.
+      allow read, write: if isSignedIn() && (
+                            request.resource.data.familyId == getUserProfile(request.auth.uid).familyId 
+                            || resource.data.familyId == getUserProfile(request.auth.uid).familyId
+                            || isAdmin()
+                          );
     }
   }
 }

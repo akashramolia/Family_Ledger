@@ -34,7 +34,8 @@ export default function DashboardPage() {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     return query(
-      collection(firestore, 'families', currentFamilyId, 'transactions'),
+      collection(firestore, 'transactions'),
+      where('familyId', '==', currentFamilyId),
       where('date', '>=', startOfMonth.toISOString())
     );
   }, [firestore, currentFamilyId]);

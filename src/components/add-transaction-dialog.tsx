@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCollection, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import { PlusCircle } from 'lucide-react';
 import type { TransactionHead } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -68,8 +68,8 @@ export function AddTransactionDialog({ familyId, userId }: AddTransactionDialogP
     };
     
     if (firestore) {
-      const transactionsCollection = collection(firestore, 'families', familyId, 'transactions');
-      addDocumentNonBlocking(transactionsCollection, newTransaction);
+      const transactionsCollection = collection(firestore, 'transactions');
+      await addDoc(transactionsCollection, newTransaction);
       
       toast({
         title: "Transaction added",
