@@ -17,6 +17,15 @@
         "description": {
           "type": "string",
           "description": "Optional description of the family."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The date and time the family was created.",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The UID of the user who created the family."
         }
       },
       "required": [

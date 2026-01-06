@@ -5,11 +5,13 @@ export type UserRole = "Admin" | "Member";
 export interface Family {
   id: string;
   name: string;
+  createdAt?: string; // ISO string
+  createdBy?: string; // User ID
 }
 
 export interface User {
   id: string;
-  name: string;
+  name:string;
   email: string;
   role: UserRole;
   familyId: string;
