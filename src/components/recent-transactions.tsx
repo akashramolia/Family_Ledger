@@ -31,20 +31,28 @@ import { collection, query, orderBy, limit as firestoreLimit, where } from 'fire
 
 type RecentTransactionsProps = {
   familyId: string;
+  memberId?: string; // Optional memberId for filtering
   limit?: number;
 };
 
-export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsProps) {
+export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: RecentTransactionsProps) {
   const firestore = useFirestore();
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !familyId) return null;
-    return query(
+    
+    let baseQuery = query(
       collection(firestore, 'families', familyId, 'transactions'),
-      orderBy('date', 'desc'),
-      firestoreLimit(limit)
+      orderBy('date', 'desc')
     );
-  }, [firestore, familyId, limit]);
+
+    if (memberId !== 'all') {
+      baseQuery = query(baseQuery, where('userId', '==', memberId));
+    }
+    
+    return query(baseQuery, firestoreLimit(limit));
+
+  }, [firestore, familyId, memberId, limit]);
 
   const { data: familyTransactions, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
@@ -147,6 +155,13 @@ export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsPr
                 </TableRow>
               );
             })}
+             {familyTransactions?.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  No transactions to display.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

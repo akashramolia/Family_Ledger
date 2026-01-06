@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import { Landmark, TrendingDown, TrendingUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Landmark, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { StatsCard } from '@/components/stats-card';
 import { OverviewChart } from '@/components/overview-chart';
 import { BreakdownChart } from '@/components/breakdown-chart';
@@ -9,14 +9,25 @@ import { RecentTransactions } from '@/components/recent-transactions';
 import { AddTransactionDialog } from '@/components/add-transaction-dialog';
 import { AIInsightsDialog } from '@/components/ai-insights-dialog';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import type { Transaction, TransactionHead } from '@/lib/types';
+import type { Transaction, TransactionHead, UserProfile } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 export default function DashboardPage() {
   const { user, userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const currentFamilyId = userProfile?.familyId;
+
+  const [selectedMemberId, setSelectedMemberId] = useState<string>('all');
+
+  const familyMembersQuery = useMemoFirebase(() => {
+    if (!firestore || !currentFamilyId) return null;
+    return query(collection(firestore, 'users'), where('familyId', '==', currentFamilyId));
+  }, [firestore, currentFamilyId]);
+
+  const { data: familyMembers, isLoading: isMembersLoading } = useCollection<UserProfile>(familyMembersQuery);
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
@@ -39,22 +50,26 @@ export default function DashboardPage() {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
     }
 
-    const totalIncome = familyTransactions
+    const filteredTransactions = selectedMemberId === 'all'
+      ? familyTransactions
+      : familyTransactions.filter(tx => tx.userId === selectedMemberId);
+
+    const totalIncome = filteredTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
-    const totalExpense = familyTransactions
+    const totalExpense = filteredTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Expense')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
-    const totalInvestment = familyTransactions
+    const totalInvestment = filteredTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Investment')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
     const expenseBreakdownData = (transactionHeads ?? [])
       .filter(h => h.type === 'Expense')
       .map((head, index) => {
-        const amount = (familyTransactions ?? [])
+        const amount = (filteredTransactions ?? [])
           .filter(tx => tx.transactionHeadId === head.id)
           .reduce((acc, tx) => acc + tx.amount, 0);
         return {
@@ -66,7 +81,7 @@ export default function DashboardPage() {
       .filter(d => d.amount > 0);
 
     return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData };
-  }, [familyTransactions, transactionHeads]);
+  }, [familyTransactions, transactionHeads, selectedMemberId]);
 
   // Dummy data for chart - replace with real aggregated data later
   const overviewData = [
@@ -79,7 +94,7 @@ export default function DashboardPage() {
     { month: 'Jul', income: totalIncome, expense: totalExpense },
   ];
 
-  if (isUserLoading || !userProfile || isTransactionsLoading || isHeadsLoading) {
+  if (isUserLoading || !userProfile || isTransactionsLoading || isHeadsLoading || isMembersLoading) {
     return <div>Loading...</div>; // Or a proper skeleton loader
   }
 
@@ -90,9 +105,26 @@ export default function DashboardPage() {
           Welcome Back, {userProfile.name.split(' ')[0]}!
         </h2>
         <div className="flex items-center gap-2">
-          {user && currentFamilyId && <AIInsightsDialog userId={user.uid} familyId={currentFamilyId} />}
+          {user && currentFamilyId && <AIInsightsDialog userId={selectedMemberId === 'all' ? user.uid : selectedMemberId} familyId={currentFamilyId} />}
           {user && currentFamilyId && <AddTransactionDialog familyId={currentFamilyId} userId={user.uid} />}
         </div>
+      </div>
+      <div className="grid w-full max-w-sm items-center gap-1.5">
+        <Label htmlFor="member-filter" className="flex items-center">
+            <Users className="mr-2 h-4 w-4" />
+            Showing data for
+        </Label>
+        <Select value={selectedMemberId} onValueChange={setSelectedMemberId}>
+            <SelectTrigger id="member-filter" className="w-[240px]">
+                <SelectValue placeholder="Select member" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">All Members</SelectItem>
+                {familyMembers?.map(member => (
+                    <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatsCard title="Total Income" value={totalIncome} icon={TrendingUp} description="This month" />
@@ -117,7 +149,7 @@ export default function DashboardPage() {
         </div>
       </div>
       <div>
-        {currentFamilyId && <RecentTransactions familyId={currentFamilyId} />}
+        {currentFamilyId && <RecentTransactions familyId={currentFamilyId} memberId={selectedMemberId} />}
       </div>
     </div>
   );
