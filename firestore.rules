@@ -7,30 +7,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-    
-    function getUserProfile() {
+    function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-    
+
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserProfile().role == 'Admin';
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'Admin';
     }
 
     match /users/{userId} {
-      allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
-      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
-      allow list: if isSignedIn() && isAdmin();
-      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow create: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
       allow delete: if isSignedIn() && isAdmin();
     }
 
     match /families/{familyId} {
       allow create: if isSignedIn();
-      allow get: if isSignedIn() && (getUserProfile().familyId == familyId || isAdmin());
-      allow list: if isSignedIn() && isAdmin();
+      allow get, list: if isSignedIn() && (getUserData().familyId == familyId || isAdmin());
       allow update, delete: if isSignedIn() && isAdmin();
     }
     
@@ -40,13 +34,13 @@ service cloud.firestore {
     }
     
     match /transactions/{transactionId} {
-      // Allow any authenticated user to perform list queries.
+      // Any authenticated user can query the collection.
       // The client-side queries are responsible for filtering by familyId.
       allow read: if isSignedIn();
       
-      // Secure write operations: A user can only write a transaction
-      // if the transaction's familyId matches their own profile's familyId.
-      allow write: if isSignedIn() && request.resource.data.familyId == getUserProfile().familyId;
+      // A user can only write a transaction if the transaction's 
+      // familyId matches their own profile's familyId.
+      allow write: if isSignedIn() && request.resource.data.familyId == getUserData().familyId;
     }
   }
 }
