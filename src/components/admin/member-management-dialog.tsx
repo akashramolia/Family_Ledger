@@ -27,12 +27,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  useFirestore, useCollection, useMemoFirebase
+  useFirestore, useCollection, useMemoFirebase, initializeFirebase, useFirebaseApp
 } from '@/firebase';
 import type { Family, UserProfile, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc, addDoc, setDoc, deleteDoc, query, where, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
+import { createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
+import { initializeApp, deleteApp } from 'firebase/app';
+
 
 type MemberManagementDialogProps = {
   isOpen: boolean;
@@ -49,6 +52,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
   const [editingMember, setEditingMember] = useState<UserProfile | null>(null);
 
   const firestore = useFirestore();
+  const mainApp = useFirebaseApp();
   const { toast } = useToast();
 
   const [memberQueryKey, setMemberQueryKey] = useState(0);
@@ -78,47 +82,68 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
   const handleAddMember = async () => {
     if (!newMemberName || !newMemberEmail || !newMemberPassword) {
-      toast({ variant: 'destructive', title: 'Please enter name, email, and password.' });
+      toast({ variant: 'destructive', title: 'Please enter name, email, and a password.' });
       return;
     }
     if (!firestore) return;
-    
-    // NOTE: This flow does NOT create a Firebase Auth user. It only creates the
-    // Firestore user profile document. For a real app, you would use a Cloud Function
-    // to create the Auth user and the Firestore document simultaneously.
-    // The user will need to be created in the Firebase Console manually with the same email.
-    
-    // Check if user with this email already exists
+
+    // Check if user with this email already exists in Firestore
     const usersByEmailQuery = query(collection(firestore, 'users'), where('email', '==', newMemberEmail));
     const querySnapshot = await getDocs(usersByEmailQuery);
     if (!querySnapshot.empty) {
-      toast({ variant: 'destructive', title: 'User already exists', description: 'A user with this email address already exists in the system.' });
+      toast({ variant: 'destructive', title: 'User already exists', description: 'A user with this email address already has a profile.' });
       return;
     }
+    
+    // Create a temporary secondary Firebase app to create the user
+    // This is a workaround to avoid signing out the current admin user.
+    const tempAppName = `temp-auth-app-${Date.now()}`;
+    let tempApp;
+    let newUserCredential;
 
     try {
-      const userCollection = collection(firestore, 'users');
-      // In a real app, the ID would come from the newly created Auth user.
-      // Here we let Firestore auto-generate it.
-      await addDoc(userCollection, {
-        name: newMemberName,
-        email: newMemberEmail,
-        familyId: family.id,
-        role: newMemberRole,
-        // This is a placeholder, as no auth user is created client-side.
-        // The real user would need to be created in the Firebase Console.
-        password: newMemberPassword, // Storing password hashes is required, but for prototype this is fine.
-        avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
-      });
+      tempApp = initializeApp(mainApp.options, tempAppName);
+      const tempAuth = getAuth(tempApp);
+      newUserCredential = await createUserWithEmailAndPassword(tempAuth, newMemberEmail, newMemberPassword);
+      
+      const newUser = newUserCredential.user;
 
-      toast({ title: 'Member profile created!', description: "The user profile has been created in Firestore."});
-      setNewMemberName('');
-      setNewMemberEmail('');
-      setNewMemberPassword('');
-      setNewMemberRole('Member');
-      refreshData();
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error adding member.', description: (error as Error).message });
+      if (newUser) {
+        // Now create the user profile document in Firestore with the correct UID
+        const userDocRef = doc(firestore, 'users', newUser.uid);
+        await setDoc(userDocRef, {
+          id: newUser.uid, // Ensure ID matches auth UID
+          name: newMemberName,
+          email: newMemberEmail,
+          familyId: family.id,
+          role: newMemberRole,
+          avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
+        });
+
+        toast({ title: 'Member created!', description: "The user can now log in with the provided credentials."});
+        setNewMemberName('');
+        setNewMemberEmail('');
+        setNewMemberPassword('');
+        setNewMemberRole('Member');
+        refreshData();
+      } else {
+        throw new Error("User creation in Auth succeeded, but no user object was returned.");
+      }
+
+    } catch (error: any) {
+      // Handle Firebase Auth errors (e.g., email-already-in-use)
+      let description = "An unknown error occurred.";
+      if (error.code === 'auth/email-already-in-use') {
+        description = "This email is already registered for authentication.";
+      } else if (error.message) {
+        description = error.message;
+      }
+      toast({ variant: 'destructive', title: 'Error creating member.', description });
+    } finally {
+      // Clean up the temporary app instance
+      if (tempApp) {
+        await deleteApp(tempApp);
+      }
     }
   };
   
@@ -130,7 +155,6 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
       const memberRef = doc(firestore, 'users', editingMember.id);
       await setDoc(memberRef, { 
         name: editingMember.name, 
-        email: editingMember.email,
         role: editingMember.role,
       }, { merge: true });
 
@@ -144,10 +168,12 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
   const handleDeleteMember = async (memberId: string) => {
     if (!firestore) return;
+    // NOTE: This does not delete the Firebase Auth user, only the Firestore profile.
+    // Deleting auth users requires admin privileges, typically via a Cloud Function.
     try {
       const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
-      toast({ title: 'Member removed.' });
+      toast({ title: 'Member profile removed.', description: "The user's authentication record is not removed." });
       refreshData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
@@ -158,7 +184,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     setEditingMember({ ...member });
   }
   
-  const handleEditingChange = (field: 'name' | 'email' | 'role', value: string) => {
+  const handleEditingChange = (field: 'name' | 'role', value: string) => {
     if (editingMember) {
       setEditingMember({ ...editingMember, [field]: value });
     }
@@ -170,7 +196,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
         <DialogHeader>
           <DialogTitle>Manage Members for {family.name}</DialogTitle>
           <DialogDescription>
-            Add, edit, or remove members from this family.
+            Add, edit, or remove members from this family. Members can log in with the email and password you set.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -226,11 +252,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
                               )}
                             </TableCell>
                             <TableCell>
-                              {editingMember?.id === member.id ? (
-                                <Input type="email" value={editingMember.email} disabled />
-                              ) : (
-                                member.email
-                              )}
+                                {member.email}
                             </TableCell>
                              <TableCell>
                               {editingMember?.id === member.id ? (
@@ -267,3 +289,5 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     </Dialog>
   );
 }
+
+    
