@@ -165,9 +165,9 @@ export default function AdminDashboardPage() {
                 />
             </div>
         </div>
-        <div>
+        {/* <div>
             {selectedFamilyId && <RecentTransactions familyId={selectedFamilyId} limit={10}/>}
-        </div>
+        </div> */}
       </TabsContent>
       <TabsContent value="families">
         <FamilyManagement />
