@@ -22,9 +22,9 @@ import { Label } from '@/components/ui/label';
 import {
   useFirestore, useCollection, useMemoFirebase
 } from '@/firebase';
-import type { Family, User } from '@/lib/types';
+import type { Family, UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc, addDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, addDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
 
 type MemberManagementDialogProps = {
@@ -37,7 +37,7 @@ type MemberManagementDialogProps = {
 export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
-  const [editingMember, setEditingMember] = useState<User | null>(null);
+  const [editingMember, setEditingMember] = useState<UserProfile | null>(null);
 
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -46,10 +46,10 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
   const membersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'families', family.id, 'members');
+    return query(collection(firestore, 'users'), where('familyId', '==', family.id));
   }, [firestore, family.id, memberQueryKey]);
 
-  const { data: members, isLoading } = useCollection<User>(membersQuery);
+  const { data: members, isLoading } = useCollection<UserProfile>(membersQuery);
   
   const refreshData = useCallback(() => {
     setMemberQueryKey(prev => prev + 1);
@@ -72,9 +72,13 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     }
     if (!firestore) return;
 
+    // This is a simplified add member function. In a real app, you'd likely
+    // send an invite and have the user sign up, which would then associate
+    // their auth UID with a user profile. For this prototype, we're creating
+    // a user profile record directly. This will not create an auth user.
     try {
-      const memberCollection = collection(firestore, 'families', family.id, 'members');
-      await addDoc(memberCollection, {
+      const userCollection = collection(firestore, 'users');
+      await addDoc(userCollection, {
         name: newMemberName,
         email: newMemberEmail,
         familyId: family.id,
@@ -96,7 +100,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     if (!firestore) return;
 
     try {
-      const memberRef = doc(firestore, 'families', family.id, 'members', editingMember.id);
+      const memberRef = doc(firestore, 'users', editingMember.id);
       await setDoc(memberRef, { 
         name: editingMember.name, 
         email: editingMember.email 
@@ -113,7 +117,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
   const handleDeleteMember = async (memberId: string) => {
     if (!firestore) return;
     try {
-      const memberRef = doc(firestore, 'families', family.id, 'members', memberId);
+      const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
       toast({ title: 'Member removed.' });
       refreshData();
@@ -122,7 +126,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     }
   };
   
-  const handleEditClick = (member: User) => {
+  const handleEditClick = (member: UserProfile) => {
     setEditingMember({ ...member });
   }
   

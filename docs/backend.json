@@ -6,68 +6,27 @@
       "type": "object",
       "description": "Represents a family group within the application.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Family entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the family."
-        },
-        "description": {
-          "type": "string",
-          "description": "Optional description of the family."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "The date and time the family was created.",
-          "format": "date-time"
-        },
-        "createdBy": {
-          "type": "string",
-          "description": "The UID of the user who created the family."
-        }
+        "id": { "type": "string", "description": "Unique identifier for the Family entity." },
+        "name": { "type": "string", "description": "Name of the family." },
+        "createdAt": { "type": "string", "description": "The date and time the family was created.", "format": "date-time" },
+        "createdBy": { "type": "string", "description": "The UID of the user who created the family." }
       },
-      "required": [
-        "id",
-        "name"
-      ]
+      "required": ["id", "name"]
     },
-    "FamilyMember": {
+    "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "FamilyMember",
+      "title": "UserProfile",
       "type": "object",
-      "description": "Represents a member of a family.",
+      "description": "Represents a user's profile information.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the FamilyMember entity."
-        },
-        "familyId": {
-          "type": "string",
-          "description": "Reference to Family. (Relationship: Family 1:N FamilyMember)"
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the family member."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the family member.",
-          "format": "email"
-        },
-        "password": {
-          "type": "string",
-          "description": "Password for the family member's account."
-        }
+        "id": { "type": "string", "description": "Unique identifier for the UserProfile, matches Firebase Auth UID." },
+        "familyId": { "type": "string", "description": "The ID of the family this user belongs to." },
+        "name": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "description": "The user's email address.", "format": "email" },
+        "role": { "type": "string", "description": "The user's role in the family (e.g., Admin, Member).", "enum": ["Admin", "Member"] },
+        "avatarId": { "type": "string", "description": "An ID for the user's avatar image." }
       },
-      "required": [
-        "id",
-        "familyId",
-        "name",
-        "email",
-        "password"
-      ]
+      "required": ["id", "familyId", "name", "email", "role"]
     },
     "TransactionHead": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -75,28 +34,11 @@
       "type": "object",
       "description": "Represents a category for transactions (e.g., Salary, Rent, Groceries).",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the TransactionHead entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the transaction head (e.g., 'Salary', 'Rent')."
-        },
-        "transactionType": {
-          "type": "string",
-          "description": "Type of transaction (Income, Expense, Investment).  This could also be an enum in the application code."
-        },
-        "description": {
-          "type": "string",
-          "description": "Optional description of the transaction head."
-        }
+        "id": { "type": "string", "description": "Unique identifier for the TransactionHead entity." },
+        "name": { "type": "string", "description": "Name of the transaction head (e.g., 'Salary', 'Rent')." },
+        "type": { "type": "string", "description": "Type of transaction (Income, Expense, Investment)." }
       },
-      "required": [
-        "id",
-        "name",
-        "transactionType"
-      ]
+      "required": ["id", "name", "type"]
     },
     "Transaction": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -104,55 +46,20 @@
       "type": "object",
       "description": "Represents a financial transaction.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Transaction entity."
-        },
-        "familyId": {
-          "type": "string",
-          "description": "Reference to Family. (Relationship: Family 1:N Transaction)"
-        },
-        "memberId": {
-          "type": "string",
-          "description": "Reference to FamilyMember. (Relationship: FamilyMember 1:N Transaction)"
-        },
-        "transactionHeadId": {
-          "type": "string",
-          "description": "Reference to TransactionHead. (Relationship: TransactionHead 1:N Transaction)"
-        },
-        "date": {
-          "type": "string",
-          "description": "Date of the transaction.",
-          "format": "date-time"
-        },
-        "amount": {
-          "type": "number",
-          "description": "Amount of the transaction."
-        },
-        "transactionMode": {
-          "type": "string",
-          "description": "Mode of transaction (Cash, Bank). This could also be an enum in the application code."
-        },
-        "notes": {
-          "type": "string",
-          "description": "Optional notes for the transaction."
-        }
+        "id": { "type": "string", "description": "Unique identifier for the Transaction entity." },
+        "familyId": { "type": "string", "description": "The family this transaction belongs to." },
+        "userId": { "type": "string", "description": "The user who created the transaction." },
+        "transactionHeadId": { "type": "string", "description": "The category of the transaction." },
+        "date": { "type": "string", "description": "Date of the transaction.", "format": "date-time" },
+        "amount": { "type": "number", "description": "Amount of the transaction." },
+        "transactionMode": { "type": "string", "description": "Mode of transaction (Cash, Bank)." },
+        "notes": { "type": "string", "description": "Optional notes for the transaction." }
       },
-      "required": [
-        "id",
-        "familyId",
-        "memberId",
-        "transactionHeadId",
-        "date",
-        "amount",
-        "transactionMode"
-      ]
+      "required": ["id", "familyId", "userId", "transactionHeadId", "date", "amount", "transactionMode"]
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
     "structure": [
@@ -160,75 +67,34 @@
         "path": "/families/{familyId}",
         "definition": {
           "entityName": "Family",
-          "schema": {
-            "$ref": "#/backend/entities/Family"
-          },
-          "description": "Stores family profiles. Includes 'familyId' as a parameter.",
-          "params": [
-            {
-              "name": "familyId",
-              "description": "Unique identifier for the family."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Family" },
+          "description": "Stores family profiles."
         }
       },
       {
-        "path": "/families/{familyId}/members/{memberId}",
+        "path": "/users/{userId}",
         "definition": {
-          "entityName": "FamilyMember",
-          "schema": {
-            "$ref": "#/backend/entities/FamilyMember"
-          },
-          "description": "Stores family member profiles. Includes 'familyId' as a parameter. Path-based ownership ensures only members within the family can be listed.",
-          "params": [
-            {
-              "name": "familyId",
-              "description": "Unique identifier for the family."
-            },
-            {
-              "name": "memberId",
-              "description": "Unique identifier for the family member."
-            }
-          ]
+          "entityName": "UserProfile",
+          "schema": { "$ref": "#/backend/entities/UserProfile" },
+          "description": "Stores user profiles. The document ID must match the Firebase Auth UID."
         }
       },
       {
         "path": "/transactionHeads/{transactionHeadId}",
         "definition": {
           "entityName": "TransactionHead",
-          "schema": {
-            "$ref": "#/backend/entities/TransactionHead"
-          },
-          "description": "Stores transaction head (categories).",
-          "params": [
-            {
-              "name": "transactionHeadId",
-              "description": "Unique identifier for the transaction head."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/TransactionHead" },
+          "description": "Stores transaction head (categories)."
         }
       },
       {
         "path": "/families/{familyId}/transactions/{transactionId}",
         "definition": {
           "entityName": "Transaction",
-          "schema": {
-            "$ref": "#/backend/entities/Transaction"
-          },
-          "description": "Stores transaction data for each family. Includes denormalized 'familyId' to ensure authorization independence. This structure supports secure 'list' operations based on the family context.",
-          "params": [
-            {
-              "name": "familyId",
-              "description": "Unique identifier for the family."
-            },
-            {
-              "name": "transactionId",
-              "description": "Unique identifier for the transaction."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Transaction" },
+          "description": "Stores transaction data for each family."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to manage financial transactions for families, emphasizing security, scalability, and ease of querying. It leverages path-based ownership and denormalization to ensure authorization independence, making security rules simple and robust. The structure is segregated to maintain homogeneous security postures within collections.\n\nAuthorization Independence is achieved by storing the `familyId` in the `FamilyMembers` and `Transactions` collections. This eliminates the need for `get()` calls to parent documents to determine authorization, enabling atomic operations and improving security rule efficiency.\n\nQAPs are supported by:\n\n1.  **Segregation:** Each entity type is stored in its own collection (e.g., `/families`, `/families/{familyId}/members`, `/families/{familyId}/transactions`).\n2.  **Membership Map:** While a traditional membership map isn't directly used, the path `/families/{familyId}/members/{memberId}` effectively acts as a membership structure, enabling secure listing of family members.\n\nThis structure promotes clarity, predictability, and maintainability, adhering to best practices for Firestore database design."
+    ]
   }
 }

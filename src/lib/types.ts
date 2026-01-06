@@ -9,8 +9,8 @@ export interface Family {
   createdBy?: string; // User ID
 }
 
-export interface User {
-  id: string;
+export interface UserProfile {
+  id: string; // This will be the auth UID
   name:string;
   email: string;
   role: UserRole;

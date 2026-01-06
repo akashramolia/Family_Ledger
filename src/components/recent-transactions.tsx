@@ -24,9 +24,9 @@ import {
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import type { Transaction, User, TransactionHead } from '@/lib/types';
+import type { Transaction, UserProfile, TransactionHead } from '@/lib/types';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+import { collection, query, orderBy, limit as firestoreLimit, where } from 'firebase/firestore';
 
 
 type RecentTransactionsProps = {
@@ -48,9 +48,11 @@ export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsPr
 
   const { data: familyTransactions, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
-  const { data: users, isLoading: usersLoading } = useCollection<User>(
-     useMemoFirebase(() => firestore ? collection(firestore, `families/${familyId}/members`) : null, [firestore, familyId])
+  const usersQuery = useMemoFirebase(
+    () => firestore && familyId ? query(collection(firestore, 'users'), where('familyId', '==', familyId)) : null,
+    [firestore, familyId]
   );
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
   
   const { data: transactionHeads, isLoading: headsLoading } = useCollection<TransactionHead>(
     useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
@@ -71,6 +73,8 @@ export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsPr
       </Card>
     );
   }
+
+  const usersById = users?.reduce((acc, u) => ({ ...acc, [u.id]: u }), {} as Record<string, UserProfile>);
 
   return (
     <Card>
@@ -93,7 +97,7 @@ export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsPr
           </TableHeader>
           <TableBody>
             {familyTransactions?.map((tx) => {
-              const user = users?.find((u) => u.id === tx.userId);
+              const user = usersById ? usersById[tx.userId] : undefined;
               const head = transactionHeads?.find((h) => h.id === tx.transactionHeadId);
               const avatar = PlaceHolderImages.find((img) => img.id === user?.avatarId);
               if (!user || !head) return null;

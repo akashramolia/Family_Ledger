@@ -20,9 +20,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useAuth, initiateEmailSignIn } from '@/firebase';
+import { useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -42,13 +43,24 @@ export function LoginCard() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    initiateEmailSignIn(auth, values.email, values.password);
-    toast({
-      title: 'Logging in...',
-      description: 'You will be redirected shortly.',
-    });
-    // The auth state listener in the layout will handle the redirect
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth) return;
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Logged in!',
+        description: 'You will be redirected shortly.',
+      });
+      // The auth state listener in the layout will handle the redirect
+      router.push('/dashboard');
+    } catch (error) {
+       const err = error as Error;
+       toast({
+        variant: 'destructive',
+        title: 'Login failed',
+        description: err.message,
+      });
+    }
   }
 
   return (

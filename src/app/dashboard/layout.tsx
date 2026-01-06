@@ -13,7 +13,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, PlusCircle, Sparkles, LogOut, ArrowRightLeft } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Sparkles, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -23,7 +23,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isUserLoading } = useUser();
+  const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
@@ -32,20 +32,9 @@ export default function DashboardLayout({
     }
   }, [isUserLoading, user, router]);
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || !userProfile) {
     return <div>Loading user...</div>;
   }
-
-  // This is a temporary User object for the UI,
-  // until we have user profiles in Firestore
-  const displayUser = {
-    id: user.uid,
-    name: user.isAnonymous ? 'Anonymous User' : user.displayName || 'User',
-    email: user.email || 'No email',
-    role: 'Member' as const,
-    familyId: 'fam1', // placeholder
-    avatarId: 'avatar1', // placeholder
-  };
 
   return (
     <SidebarProvider>
@@ -94,7 +83,7 @@ export default function DashboardLayout({
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="flex flex-col">
-        <DashboardHeader user={displayUser} title="Dashboard" />
+        <DashboardHeader user={userProfile} title="Dashboard" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>

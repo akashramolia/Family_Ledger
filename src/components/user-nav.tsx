@@ -16,13 +16,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { User } from '@/lib/types';
+import { UserProfile } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
-import { useAuth, initiateSignOut } from '@/firebase';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 type UserNavProps = {
-  user: User;
+  user: UserProfile;
 };
 
 export function UserNav({ user }: UserNavProps) {
@@ -64,7 +65,7 @@ export function UserNav({ user }: UserNavProps) {
           <DropdownMenuItem>Settings</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => initiateSignOut(auth)}>
+        <DropdownMenuItem onClick={() => signOut(auth)}>
            Log out
         </DropdownMenuItem>
       </DropdownMenuContent>

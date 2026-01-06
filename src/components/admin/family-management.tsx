@@ -38,8 +38,8 @@ import {
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import type { Family, User } from '@/lib/types';
-import { collection, collectionGroup, query, doc, deleteDoc } from 'firebase/firestore';
+import type { Family, UserProfile } from '@/lib/types';
+import { collection, query, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { FamilyDialog } from './family-dialog';
@@ -54,22 +54,22 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
-  const [familyQueryKey, setFamilyQueryKey] = useState(0);
+  const [queryKey, setQueryKey] = useState(0);
 
   const familiesQuery = useMemoFirebase(
     () => (firestore ? collection(firestore, 'families') : null),
-    [firestore, familyQueryKey]
+    [firestore, queryKey]
   );
   const { data: families, isLoading: familiesLoading } = useCollection<Family>(familiesQuery);
   
   const usersQuery = useMemoFirebase(
-      () => (firestore ? query(collectionGroup(firestore, 'members')) : null),
-      [firestore, familyQueryKey]
+      () => (firestore ? collection(firestore, 'users') : null),
+      [firestore, queryKey]
   );
-  const { data: users, isLoading: usersLoading } = useCollection<User>(usersQuery);
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
   const refreshData = useCallback(() => {
-    setFamilyQueryKey(prev => prev + 1);
+    setQueryKey(prev => prev + 1);
   }, []);
   
   const handleAddNewFamily = () => {
@@ -91,7 +91,7 @@ export function FamilyManagement() {
     if (!firestore) return;
     try {
       // Note: This only deletes the family document.
-      // Sub-collections (members, transactions) will NOT be deleted automatically.
+      // Sub-collections (transactions) and associated users will NOT be deleted automatically.
       const docRef = doc(firestore, 'families', familyId);
       await deleteDoc(docRef);
       toast({
@@ -113,7 +113,7 @@ export function FamilyManagement() {
       return <div>Loading family data...</div>
   }
 
-  const usersById = users?.reduce((acc, u) => ({ ...acc, [u.id]: u }), {} as Record<string, User>);
+  const usersById = users?.reduce((acc, u) => ({ ...acc, [u.id]: u }), {} as Record<string, UserProfile>);
 
   return (
     <>
@@ -191,7 +191,7 @@ export function FamilyManagement() {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the family. Sub-collections like members and transactions will NOT be deleted.
+                              This action cannot be undone. This will permanently delete the family. Associated users and transactions will not be deleted.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>

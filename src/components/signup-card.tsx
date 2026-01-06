@@ -20,9 +20,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useAuth, initiateEmailSignUp, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -45,29 +46,47 @@ export function SignUpCard() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!firestore || !auth) {
+      toast({ variant: 'destructive', title: 'Firebase not initialized.' });
+      return;
+    }
+
     try {
-      // First, create a new family for the user
-      if (!firestore) throw new Error('Firestore is not available.');
+      // 1. Create a new family for the user
       const familiesCollection = collection(firestore, 'families');
-      const newFamily = {
+      const familyDocRef = await addDoc(familiesCollection, {
         name: `${values.name}'s Family`,
         createdAt: new Date().toISOString(),
-        createdBy: 'system', // Initially system, will be updated by the user
-      };
-      const familyDocRef = await addDoc(familiesCollection, newFamily);
+        createdBy: 'system', // Will be updated after user is created
+      });
 
-      // Then, create the user in Firebase Auth
-      initiateEmailSignUp(auth, values.email, values.password);
+      // 2. Create the user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // 3. Update the user's profile in Auth
+      await updateProfile(user, { displayName: values.name });
       
-      // We can't get the UID immediately, so we'll have to rely on a listener
-      // or a cloud function to create the user document in Firestore.
-      // For now, we'll just log a message.
-      console.log(`User will be part of family: ${familyDocRef.id}`);
+      // 4. Create the user profile document in Firestore
+      const userProfile = {
+        name: values.name,
+        email: values.email,
+        familyId: familyDocRef.id,
+        role: 'Admin', // First user of a family is an Admin
+        avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`,
+      };
+      
+      const userDocRef = doc(firestore, 'users', user.uid);
+      await setDoc(userDocRef, userProfile);
+
+      // 5. Update the family with the creator's ID
+      await setDoc(familyDocRef, { createdBy: user.uid }, { merge: true });
 
       toast({
         title: 'Account created!',
         description: "You're now being logged in.",
       });
+      // Auth state listener will handle the redirect
 
     } catch (error) {
       const err = error as Error;

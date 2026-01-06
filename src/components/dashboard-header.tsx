@@ -1,8 +1,8 @@
-import { User } from '@/lib/types';
+import { UserProfile } from '@/lib/types';
 import { UserNav } from './user-nav';
 
 type DashboardHeaderProps = {
-  user: User;
+  user: UserProfile;
   title: string;
   children?: React.ReactNode;
 };
