@@ -35,7 +35,7 @@ service cloud.firestore {
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // A user can create their own profile. Admins can create other user profiles.
+      // An admin can create users. A newly signing up user can create their own profile.
       allow create: if (isSignedIn() && isOwner(userId)) || isAdmin();
       // Any signed-in user can read any profile (needed for member lists).
       allow read: if isSignedIn();
@@ -47,7 +47,7 @@ service cloud.firestore {
 
     // Rules for the 'families' collection
     match /families/{familyId} {
-      // Any signed in user can create a family (for signup).
+      // Any signed in user can create a family (required for the signup flow).
       allow create: if isSignedIn();
       // Admins can list all families. Members can only read their own.
       allow list: if isSignedIn() && isAdmin();
