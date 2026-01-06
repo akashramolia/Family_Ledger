@@ -90,6 +90,10 @@ service cloud.firestore {
     // Collection Rules
     // --------------------------------------------------------------------------
 
+    match /{path=**}/members/{memberId} {
+        allow get, list: if isSignedIn();
+    }
+
     /**
      * @description Rules for the root `families` collection documents.
      * @path /families/{familyId}
