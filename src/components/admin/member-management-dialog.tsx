@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -20,21 +20,21 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  useFirestore, useCollection, useMemoFirebase,
-  addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking
+  useFirestore, useCollection, useMemoFirebase
 } from '@/firebase';
 import type { Family, User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, addDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
 
 type MemberManagementDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   family: Family;
+  onSave: () => void;
 };
 
-export function MemberManagementDialog({ isOpen, setIsOpen, family }: MemberManagementDialogProps) {
+export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [editingMember, setEditingMember] = useState<User | null>(null);
@@ -42,12 +42,20 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family }: MemberMana
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const [memberQueryKey, setMemberQueryKey] = useState(0);
+
   const membersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'families', family.id, 'members');
-  }, [firestore, family.id]);
+  }, [firestore, family.id, memberQueryKey]);
 
   const { data: members, isLoading } = useCollection<User>(membersQuery);
+  
+  const refreshData = useCallback(() => {
+    setMemberQueryKey(prev => prev + 1);
+    onSave();
+  },[onSave]);
+
 
   useEffect(() => {
     if (!isOpen) {
@@ -57,53 +65,68 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family }: MemberMana
     }
   }, [isOpen]);
 
-  const handleAddMember = () => {
+  const handleAddMember = async () => {
     if (!newMemberName || !newMemberEmail) {
       toast({ variant: 'destructive', title: 'Please enter name and email.' });
       return;
     }
     if (!firestore) return;
 
-    const memberCollection = collection(firestore, 'families', family.id, 'members');
-    addDocumentNonBlocking(memberCollection, {
-      name: newMemberName,
-      email: newMemberEmail,
-      familyId: family.id,
-      role: 'Member',
-      avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
-    });
+    try {
+      const memberCollection = collection(firestore, 'families', family.id, 'members');
+      await addDoc(memberCollection, {
+        name: newMemberName,
+        email: newMemberEmail,
+        familyId: family.id,
+        role: 'Member',
+        avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
+      });
 
-    toast({ title: 'Member added!' });
-    setNewMemberName('');
-    setNewMemberEmail('');
+      toast({ title: 'Member added!' });
+      setNewMemberName('');
+      setNewMemberEmail('');
+      refreshData();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error adding member.', description: (error as Error).message });
+    }
   };
   
-  const handleUpdateMember = () => {
+  const handleUpdateMember = async () => {
     if (!editingMember) return;
     if (!firestore) return;
 
-    const memberRef = doc(firestore, 'families', family.id, 'members', editingMember.id);
-    setDocumentNonBlocking(memberRef, { 
-      name: editingMember.name, 
-      email: editingMember.email 
-    }, { merge: true });
+    try {
+      const memberRef = doc(firestore, 'families', family.id, 'members', editingMember.id);
+      await setDoc(memberRef, { 
+        name: editingMember.name, 
+        email: editingMember.email 
+      }, { merge: true });
 
-    toast({ title: 'Member updated!' });
-    setEditingMember(null);
+      toast({ title: 'Member updated!' });
+      setEditingMember(null);
+      refreshData();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error updating member.', description: (error as Error).message });
+    }
   }
 
-  const handleDeleteMember = (memberId: string) => {
+  const handleDeleteMember = async (memberId: string) => {
     if (!firestore) return;
-    const memberRef = doc(firestore, 'families', family.id, 'members', memberId);
-    deleteDocumentNonBlocking(memberRef);
-    toast({ title: 'Member removed.' });
+    try {
+      const memberRef = doc(firestore, 'families', family.id, 'members', memberId);
+      await deleteDoc(memberRef);
+      toast({ title: 'Member removed.' });
+      refreshData();
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
+    }
   };
   
   const handleEditClick = (member: User) => {
     setEditingMember({ ...member });
   }
   
-  const handleEditingChange = (field: keyof User, value: string) => {
+  const handleEditingChange = (field: 'name' | 'email', value: string) => {
     if (editingMember) {
       setEditingMember({ ...editingMember, [field]: value });
     }

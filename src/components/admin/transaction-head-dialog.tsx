@@ -19,18 +19,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useFirestore, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import type { TransactionHead, TransactionType } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, addDoc, setDoc } from 'firebase/firestore';
 
 type TransactionHeadDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   head: TransactionHead | null;
+  onSave: () => void;
 };
 
-export function TransactionHeadDialog({ isOpen, setIsOpen, head }: TransactionHeadDialogProps) {
+export function TransactionHeadDialog({ isOpen, setIsOpen, head, onSave }: TransactionHeadDialogProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<TransactionType | ''>('');
   const firestore = useFirestore();
@@ -58,27 +59,36 @@ export function TransactionHeadDialog({ isOpen, setIsOpen, head }: TransactionHe
 
     if (!firestore) return;
 
-    const headData = { name, type };
+    try {
+      const headData = { name, type };
 
-    if (head) {
-      // Editing existing head
-      const headRef = doc(firestore, 'transactionHeads', head.id);
-      setDocumentNonBlocking(headRef, headData, { merge: true });
+      if (head) {
+        // Editing existing head
+        const headRef = doc(firestore, 'transactionHeads', head.id);
+        await setDoc(headRef, headData, { merge: true });
+        toast({
+          title: "Transaction head updated",
+          description: `"${name}" has been saved.`,
+        });
+      } else {
+        // Creating new head
+        const headsCollection = collection(firestore, 'transactionHeads');
+        await addDoc(headsCollection, headData);
+        toast({
+          title: "Transaction head created",
+          description: `"${name}" has been added.`,
+        });
+      }
+
+      onSave();
+      setIsOpen(false);
+    } catch(error) {
       toast({
-        title: "Transaction head updated",
-        description: `"${name}" has been saved.`,
-      });
-    } else {
-      // Creating new head
-      const headsCollection = collection(firestore, 'transactionHeads');
-      addDocumentNonBlocking(headsCollection, headData);
-      toast({
-        title: "Transaction head created",
-        description: `"${name}" has been added.`,
+        variant: "destructive",
+        title: "An error occurred.",
+        description: (error as Error).message || "Could not save the transaction head.",
       });
     }
-
-    setIsOpen(false);
   };
 
   return (

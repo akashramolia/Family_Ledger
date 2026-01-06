@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -37,9 +37,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import { useCollection, useFirestore, useUser, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Family, User } from '@/lib/types';
-import { collection, collectionGroup, query, doc } from 'firebase/firestore';
+import { collection, collectionGroup, query, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { FamilyDialog } from './family-dialog';
@@ -54,13 +54,24 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
-  const { data: families, isLoading: familiesLoading } = useCollection<Family>(
-    useMemoFirebase(() => firestore ? collection(firestore, 'families') : null, [firestore])
+  // The key is used to force a refetch of the collection data
+  const [familyQueryKey, setFamilyQueryKey] = useState(0);
+
+  const familiesQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'families') : null),
+    [firestore, familyQueryKey]
   );
+  const { data: families, isLoading: familiesLoading } = useCollection<Family>(familiesQuery);
   
-  const { data: users, isLoading: usersLoading } = useCollection<User>(
-    useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'members')) : null, [firestore])
+  const usersQuery = useMemoFirebase(
+      () => (firestore ? query(collectionGroup(firestore, 'members')) : null),
+      [firestore, familyQueryKey]
   );
+  const { data: users, isLoading: usersLoading } = useCollection<User>(usersQuery);
+
+  const refreshData = useCallback(() => {
+    setFamilyQueryKey(prev => prev + 1);
+  }, []);
   
   const handleAddNewFamily = () => {
     setSelectedFamily(null);
@@ -77,16 +88,25 @@ export function FamilyManagement() {
     setIsMemberDialogOpen(true);
   }
 
-  const handleDeleteFamily = (familyId: string) => {
+  const handleDeleteFamily = async (familyId: string) => {
     if (!firestore) return;
-    // Note: This does not delete subcollections like members and transactions.
-    // A more robust solution would use a Cloud Function.
-    const docRef = doc(firestore, 'families', familyId);
-    deleteDocumentNonBlocking(docRef);
-    toast({
-      title: "Family deleted",
-      description: "The family has been removed.",
-    });
+    try {
+      // Note: This does not delete subcollections like members and transactions.
+      // A more robust solution would use a Cloud Function.
+      const docRef = doc(firestore, 'families', familyId);
+      await deleteDoc(docRef);
+      toast({
+        title: "Family deleted",
+        description: "The family has been removed.",
+      });
+      refreshData();
+    } catch(error) {
+       toast({
+        variant: "destructive",
+        title: "An error occurred.",
+        description: (error as Error).message || "Could not delete the family.",
+      });
+    }
   }
 
 
@@ -195,6 +215,7 @@ export function FamilyManagement() {
         setIsOpen={setIsFamilyDialogOpen}
         family={selectedFamily}
         user={authUser}
+        onSave={refreshData}
       />
       
       {selectedFamily && (
@@ -202,6 +223,7 @@ export function FamilyManagement() {
           isOpen={isMemberDialogOpen}
           setIsOpen={setIsMemberDialogOpen}
           family={selectedFamily}
+          onSave={refreshData}
         />
       )}
     </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,10 +27,10 @@ import {
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { cn } from '@/lib/utils';
-import { useCollection, useFirestore, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { TransactionHeadDialog } from './transaction-head-dialog';
 import type { TransactionHead } from '@/lib/types';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -50,9 +50,17 @@ export function HeadManagement() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(
-    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  const [headQueryKey, setHeadQueryKey] = useState(0);
+
+  const headsQuery = useMemoFirebase(
+      () => firestore ? collection(firestore, 'transactionHeads') : null, 
+      [firestore, headQueryKey]
   );
+  const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(headsQuery);
+
+  const refreshData = useCallback(() => {
+    setHeadQueryKey(prev => prev + 1);
+  }, []);
 
   const handleEdit = (head: TransactionHead) => {
     setSelectedHead(head);
@@ -64,14 +72,23 @@ export function HeadManagement() {
     setDialogOpen(true);
   };
   
-  const handleDelete = (headId: string) => {
+  const handleDelete = async (headId: string) => {
     if (!firestore) return;
-    const docRef = doc(firestore, 'transactionHeads', headId);
-    deleteDocumentNonBlocking(docRef);
-    toast({
-      title: "Transaction head deleted",
-      description: "The category has been removed.",
-    });
+    try {
+      const docRef = doc(firestore, 'transactionHeads', headId);
+      await deleteDoc(docRef);
+      toast({
+        title: "Transaction head deleted",
+        description: "The category has been removed.",
+      });
+      refreshData();
+    } catch (error) {
+       toast({
+        variant: "destructive",
+        title: "An error occurred.",
+        description: (error as Error).message || "Could not delete the head.",
+      });
+    }
   }
 
   if (isLoading) {
@@ -165,6 +182,7 @@ export function HeadManagement() {
         isOpen={dialogOpen}
         setIsOpen={setDialogOpen}
         head={selectedHead}
+        onSave={refreshData}
       />
     </>
   );

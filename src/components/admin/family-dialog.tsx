@@ -12,20 +12,21 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useFirestore, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import type { Family } from '@/lib/types';
 import type { User as AuthUser } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, addDoc, setDoc } from 'firebase/firestore';
 
 type FamilyDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   family: Family | null;
   user: AuthUser | null;
+  onSave: () => void;
 };
 
-export function FamilyDialog({ isOpen, setIsOpen, family, user }: FamilyDialogProps) {
+export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: FamilyDialogProps) {
   const [name, setName] = useState('');
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -49,38 +50,46 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user }: FamilyDialogPr
 
     if (!firestore) return;
 
-    if (family) {
-      // Editing existing family
-      const familyRef = doc(firestore, 'families', family.id);
-      setDocumentNonBlocking(familyRef, { name }, { merge: true });
-      toast({
-        title: "Family updated",
-        description: `The family name has been changed to "${name}".`,
-      });
-    } else {
-      // Creating new family
-      if (!user) {
+    try {
+      if (family) {
+        // Editing existing family
+        const familyRef = doc(firestore, 'families', family.id);
+        await setDoc(familyRef, { name }, { merge: true });
         toast({
-          variant: "destructive",
-          title: "Authentication error",
-          description: "You must be logged in to create a family.",
+          title: "Family updated",
+          description: `The family name has been changed to "${name}".`,
         });
-        return;
+      } else {
+        // Creating new family
+        if (!user) {
+          toast({
+            variant: "destructive",
+            title: "Authentication error",
+            description: "You must be logged in to create a family.",
+          });
+          return;
+        }
+        const familiesCollection = collection(firestore, 'families');
+        const newFamily = {
+          name,
+          createdAt: new Date().toISOString(),
+          createdBy: user.uid,
+        };
+        await addDoc(familiesCollection, newFamily);
+        toast({
+          title: "Family created",
+          description: `The "${name}" family has been created.`,
+        });
       }
-      const familiesCollection = collection(firestore, 'families');
-      const newFamily = {
-        name,
-        createdAt: new Date().toISOString(),
-        createdBy: user.uid,
-      };
-      addDocumentNonBlocking(familiesCollection, newFamily);
-      toast({
-        title: "Family created",
-        description: `The "${name}" family has been created.`,
+      onSave(); // Re-fetch data on parent
+      setIsOpen(false);
+    } catch (error) {
+       toast({
+        variant: "destructive",
+        title: "An error occurred.",
+        description: (error as Error).message || "Could not save the family.",
       });
     }
-
-    setIsOpen(false);
   };
 
   return (
