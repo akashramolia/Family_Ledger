@@ -23,52 +23,42 @@ service cloud.firestore {
     
     // Returns true if the user belongs to the given familyId
     function isFamilyMember(familyId) {
-        // A user profile must exist to check the familyId
-        return userProfileExists() && getUserProfile().familyId == familyId;
+      return userProfileExists() && getUserProfile().familyId == familyId;
     }
     
     // Returns true if the user has the 'Admin' role.
     function isAdmin() {
-      // Check if user profile exists before trying to read it.
       return userProfileExists() && getUserProfile().role == 'Admin';
     }
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // An admin can create users. A newly signing up user can create their own profile.
       allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
-      // Any signed-in user can get any profile. A user can get their own profile.
       allow get: if isSignedIn();
-      // Any signed-in user can list profiles (needed for member lists).
       allow list: if isSignedIn();
-      // Users can only update their own profile. Admins can update any profile.
       allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
-      // Admins can delete users.
       allow delete: if isAdmin();
     }
 
     // Rules for the 'families' collection
     match /families/{familyId} {
-      // Any signed in user can create a family (required for the signup flow).
       allow create: if isSignedIn();
-      // Admins can list all families.
+      // Admins can list all family documents (but not subcollections)
       allow list: if isSignedIn() && isAdmin();
-      // Members can only read their own family doc.
+      // Members can get their own family doc.
       allow get: if isSignedIn() && isFamilyMember(familyId);
       // Only admins can update/delete it.
       allow update, delete: if isSignedIn() && isAdmin();
       
       // Rules for the 'transactions' subcollection
       match /transactions/{transactionId} {
-        // Allow any authenticated user to manage transactions.
-        // This is a broader rule for prototyping to avoid permission deadlocks.
-        allow read, write: if isSignedIn();
+        // Members of the family can read/write transactions.
+        allow read, write: if isSignedIn() && isFamilyMember(familyId);
       }
     }
     
     // Rules for the 'transactionHeads' collection
     match /transactionHeads/{transactionHeadId} {
-      // Admins can manage transaction heads. Authenticated users can read them.
       allow read: if isSignedIn();
       allow write: if isSignedIn() && isAdmin();
     }

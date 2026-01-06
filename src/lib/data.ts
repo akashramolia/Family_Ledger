@@ -1,4 +1,4 @@
-import { Family, User, TransactionHead, Transaction } from './types';
+import { Family, UserProfile, TransactionHead, Transaction } from './types';
 
 // This file now only contains the structure of the data, but it is fetched from Firebase.
 // The data below is kept for reference but is no longer actively used in the components.
@@ -8,7 +8,7 @@ export const families: Family[] = [
   { id: 'fam2', name: 'The Johnsons' },
 ];
 
-export const users: User[] = [
+export const users: UserProfile[] = [
   { id: 'user_admin', name: 'Admin User', email: 'admin@ledger.com', role: 'Admin', familyId: 'fam_admin', avatarId: 'admin_avatar' },
   { id: 'user1', name: 'John Smith', email: 'john@smith.com', role: 'Member', familyId: 'fam1', avatarId: 'avatar1' },
   { id: 'user2', name: 'Jane Smith', email: 'jane@smith.com', role: 'Member', familyId: 'fam1', avatarId: 'avatar2' },
