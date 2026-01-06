@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -102,7 +103,7 @@ export default function AdminDashboardPage() {
   };
 
 
-  if (familiesLoading || headsLoading || (selectedFamilyId && transactionsLoading)) {
+  if (familiesLoading || headsLoading) {
       return <div>Loading admin dashboard...</div>;
   }
   
@@ -112,7 +113,18 @@ export default function AdminDashboardPage() {
   }
 
   if (!families || families.length === 0) {
-      return <FamilyManagement />
+      return (
+         <Tabs value="families" onValueChange={handleTabChange} className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="dashboard" disabled>Dashboard</TabsTrigger>
+              <TabsTrigger value="families">Families</TabsTrigger>
+              <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
+            </TabsList>
+            <TabsContent value="families">
+              <FamilyManagement />
+            </TabsContent>
+        </Tabs>
+      )
   }
 
   return (

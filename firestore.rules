@@ -22,14 +22,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isOwnProfile(userId) || isAdmin();
-      allow create: if isOwnProfile(userId);
-      allow update: if isOwnProfile(userId) || isAdmin();
+      allow create: if isOwnProfile(userId); // Should be more secure in prod, e.g. only from backend
+      allow update: if isOwnProfile(userId);
       allow delete: if isAdmin();
     }
 
     match /families/{familyId} {
       // Any signed in user can read family data. This is often needed for UI selectors.
-      // Writes are restricted.
+      // Writes are restricted to admins.
       allow read: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
@@ -42,11 +42,13 @@ service cloud.firestore {
     }
     
     match /transactions/{transactionId} {
-      // For reads (get, list), allow if the user is an admin OR if the document's familyId matches the user's profile familyId.
-      // A 'list' query from the client MUST include a `where('familyId', '==', ...)` clause for this to work for non-admins.
-      allow read: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && resource.data.familyId == getUserData(request.auth.uid).familyId);
+      // For list queries, the user must be an Admin OR their query must be filtered by their own familyId.
+      allow list: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && request.query.where.get('familyId')[2] == getUserData(request.auth.uid).familyId);
+      
+      // For single document reads, allow if Admin OR the document's familyId matches the user's familyId.
+      allow get: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && resource.data.familyId == getUserData(request.auth.uid).familyId);
 
-      // For writes (create, update, delete), allow if the user is an admin OR if the incoming document's familyId matches the user's profile familyId.
+      // For writes, allow if Admin OR the incoming document's familyId matches the user's familyId.
       allow write: if isAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && request.resource.data.familyId == getUserData(request.auth.uid).familyId);
     }
   }
