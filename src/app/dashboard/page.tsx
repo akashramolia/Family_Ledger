@@ -106,8 +106,8 @@ export default function DashboardPage() {
           Welcome Back, {userProfile.name.split(' ')[0]}!
         </h2>
         <div className="flex items-center gap-2">
-          {user && currentFamilyId && <AIInsightsDialog userId={selectedMemberId === 'all' ? user.uid : selectedMemberId} familyId={currentFamilyId} />}
-          {user && currentFamilyId && <AddTransactionDialog familyId={currentFamilyId} userId={user.uid} />}
+          {/* {user && currentFamilyId && <AIInsightsDialog userId={selectedMemberId === 'all' ? user.uid : selectedMemberId} familyId={currentFamilyId} />} */}
+          {/* {user && currentFamilyId && <AddTransactionDialog familyId={currentFamilyId} userId={user.uid} />} */}
         </div>
       </div>
       <div className="grid w-full max-w-sm items-center gap-1.5">
@@ -127,12 +127,12 @@ export default function DashboardPage() {
             </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatsCard title="Total Income" value={totalIncome} icon={TrendingUp} description="This month" />
         <StatsCard title="Total Expenses" value={totalExpense} icon={TrendingDown} description="This month" />
         <StatsCard title="Total Investments" value={totalInvestment} icon={Landmark} description="This month" />
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+      </div> */}
+      {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <OverviewChart data={overviewData} />
         </div>
@@ -148,10 +148,10 @@ export default function DashboardPage() {
             description="Spending by category this month."
             />
         </div>
-      </div>
-      <div>
+      </div> */}
+      {/* <div>
         {currentFamilyId && <RecentTransactions familyId={currentFamilyId} memberId={selectedMemberId} />}
-      </div>
+      </div> */}
     </div>
   );
 }
