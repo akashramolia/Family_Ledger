@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/card';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc, query, where, getDocs } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 const formSchema = z.object({
@@ -59,30 +59,65 @@ export function SignUpCard() {
       // 2. Update the user's profile in Auth
       await updateProfile(user, { displayName: values.name });
 
-      // 3. NOW that the user is authenticated, create the family.
-      const familiesCollection = collection(firestore, 'families');
-      const familyDocRef = await addDoc(familiesCollection, {
-        name: `${values.name}'s Family`,
-        createdAt: new Date().toISOString(),
-        createdBy: user.uid, 
-      });
+      // 3. Check if a user profile was pre-created by an admin
+      const userProfileQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
+      const querySnapshot = await getDocs(userProfileQuery);
 
-      // 4. Create the user profile document in Firestore
-      const userProfile = {
-        name: values.name,
-        email: values.email,
-        familyId: familyDocRef.id,
-        role: 'Admin', // First user of a family is an Admin
-        avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`,
-      };
-      
-      const userDocRef = doc(firestore, 'users', user.uid);
-      await setDoc(userDocRef, userProfile);
+      if (!querySnapshot.empty) {
+        // User profile exists, link auth account to it.
+        const userDoc = querySnapshot.docs[0];
+        const userDocRef = doc(firestore, 'users', userDoc.id);
+        
+        // We use setDoc with merge to update the existing doc, but importantly,
+        // we're also setting the ID to be the user's auth UID now.
+        // This is a simplified approach. A more robust system might keep the original doc ID.
+        // For this prototype, we'll replace the doc with one keyed by the auth UID.
+        const userProfileData = userDoc.data();
+        const finalProfile = {
+            ...userProfileData,
+            name: values.name, // Update name to what user entered on sign up
+            id: user.uid, // Ensure ID matches auth UID
+        };
 
-      toast({
-        title: 'Account created!',
-        description: "You're now being logged in.",
-      });
+        const newUserDocRef = doc(firestore, 'users', user.uid);
+        await setDoc(newUserDocRef, finalProfile);
+        
+        // If original doc was auto-generated, we can delete it.
+        if(userDoc.id !== user.uid) {
+            await setDoc(userDoc.ref, { DEPRECATED: true }, { merge: true }); // Mark for cleanup or just delete
+        }
+
+        toast({
+          title: 'Account created!',
+          description: "You've been linked to your family.",
+        });
+
+      } else {
+        // No pre-existing profile, create a new family and user profile
+        const familiesCollection = collection(firestore, 'families');
+        const familyDocRef = await addDoc(familiesCollection, {
+          name: `${values.name}'s Family`,
+          createdAt: new Date().toISOString(),
+          createdBy: user.uid, 
+        });
+
+        const userProfile = {
+          id: user.uid,
+          name: values.name,
+          email: values.email,
+          familyId: familyDocRef.id,
+          role: 'Admin', // First user of a family is an Admin
+          avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`,
+        };
+        
+        const userDocRef = doc(firestore, 'users', user.uid);
+        await setDoc(userDocRef, userProfile);
+
+        toast({
+          title: 'Account created!',
+          description: "You're now being logged in.",
+        });
+      }
       // Auth state listener will handle the redirect
 
     } catch (error) {

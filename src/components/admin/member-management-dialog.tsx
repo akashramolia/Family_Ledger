@@ -20,11 +20,18 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   useFirestore, useCollection, useMemoFirebase
 } from '@/firebase';
-import type { Family, UserProfile } from '@/lib/types';
+import type { Family, UserProfile, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc, addDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, doc, addDoc, setDoc, deleteDoc, query, where, getDocs } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
 
 type MemberManagementDialogProps = {
@@ -37,6 +44,7 @@ type MemberManagementDialogProps = {
 export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState<UserRole>('Member');
   const [editingMember, setEditingMember] = useState<UserProfile | null>(null);
 
   const firestore = useFirestore();
@@ -61,6 +69,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     if (!isOpen) {
       setNewMemberName('');
       setNewMemberEmail('');
+      setNewMemberRole('Member');
       setEditingMember(null);
     }
   }, [isOpen]);
@@ -71,24 +80,31 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
       return;
     }
     if (!firestore) return;
+    
+    // Check if user with this email already exists
+    const usersByEmailQuery = query(collection(firestore, 'users'), where('email', '==', newMemberEmail));
+    const querySnapshot = await getDocs(usersByEmailQuery);
+    if (!querySnapshot.empty) {
+      toast({ variant: 'destructive', title: 'User already exists', description: 'A user with this email address already exists in the system.' });
+      return;
+    }
 
-    // This is a simplified add member function. In a real app, you'd likely
-    // send an invite and have the user sign up, which would then associate
-    // their auth UID with a user profile. For this prototype, we're creating
-    // a user profile record directly. This will not create an auth user.
+    // This function now "pre-registers" a user by creating their profile.
+    // The user must then sign up themselves with the same email to gain access.
     try {
       const userCollection = collection(firestore, 'users');
       await addDoc(userCollection, {
         name: newMemberName,
         email: newMemberEmail,
         familyId: family.id,
-        role: 'Member',
+        role: newMemberRole,
         avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
       });
 
-      toast({ title: 'Member added!' });
+      toast({ title: 'Member profile created!', description: "The user can now sign up with this email to join the family."});
       setNewMemberName('');
       setNewMemberEmail('');
+      setNewMemberRole('Member');
       refreshData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error adding member.', description: (error as Error).message });
@@ -103,7 +119,8 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
       const memberRef = doc(firestore, 'users', editingMember.id);
       await setDoc(memberRef, { 
         name: editingMember.name, 
-        email: editingMember.email 
+        email: editingMember.email,
+        role: editingMember.role,
       }, { merge: true });
 
       toast({ title: 'Member updated!' });
@@ -130,7 +147,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     setEditingMember({ ...member });
   }
   
-  const handleEditingChange = (field: 'name' | 'email', value: string) => {
+  const handleEditingChange = (field: 'name' | 'email' | 'role', value: string) => {
     if (editingMember) {
       setEditingMember({ ...editingMember, [field]: value });
     }
@@ -138,22 +155,34 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Manage Members for {family.name}</DialogTitle>
           <DialogDescription>
-            Add, edit, or remove members from this family.
+            Add, edit, or remove members from this family. Members must sign up with the email you provide.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="flex gap-2 items-end">
             <div className="grid flex-1 gap-1.5">
               <Label htmlFor="new-name">Name</Label>
-              <Input id="new-name" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} />
+              <Input id="new-name" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} placeholder="John Doe"/>
             </div>
             <div className="grid flex-1 gap-1.5">
               <Label htmlFor="new-email">Email</Label>
-              <Input id="new-email" type="email" value={newMemberEmail} onChange={e => setNewMemberEmail(e.target.value)} />
+              <Input id="new-email" type="email" value={newMemberEmail} onChange={e => setNewMemberEmail(e.target.value)} placeholder="john@example.com"/>
+            </div>
+             <div className="grid w-[120px] gap-1.5">
+                <Label htmlFor="new-role">Role</Label>
+                 <Select onValueChange={(value) => setNewMemberRole(value as UserRole)} value={newMemberRole}>
+                    <SelectTrigger id="new-role">
+                        <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Member">Member</SelectItem>
+                        <SelectItem value="Admin">Admin</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
             <Button onClick={handleAddMember} size="sm">
               <PlusCircle className="mr-2 h-4 w-4" /> Add
@@ -166,11 +195,12 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
                     <TableRow>
                         <TableHead>Name</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {isLoading && <TableRow><TableCell colSpan={3}>Loading...</TableCell></TableRow>}
+                    {isLoading && <TableRow><TableCell colSpan={4}>Loading...</TableCell></TableRow>}
                     {members?.map(member => (
                         <TableRow key={member.id}>
                             <TableCell>
@@ -185,6 +215,21 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
                                 <Input type="email" value={editingMember.email} onChange={(e) => handleEditingChange('email', e.target.value)} />
                               ) : (
                                 member.email
+                              )}
+                            </TableCell>
+                             <TableCell>
+                              {editingMember?.id === member.id ? (
+                                 <Select onValueChange={(value) => handleEditingChange('role', value as UserRole)} value={editingMember.role}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select role" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Member">Member</SelectItem>
+                                        <SelectItem value="Admin">Admin</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                              ) : (
+                                member.role
                               )}
                             </TableCell>
                             <TableCell className="text-right">
