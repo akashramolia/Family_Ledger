@@ -28,15 +28,16 @@ service cloud.firestore {
     
     // Returns true if the user has the 'Admin' role.
     function isAdmin() {
-      return getUserProfile().role == 'Admin';
+      // Check if user profile exists before trying to read it.
+      return userProfileExists() && getUserProfile().role == 'Admin';
     }
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // Users can create their own profile during sign-up.
-      // Admins can create new user profiles (e.g., for adding members).
+      // A user can create their own profile document.
+      // An admin can create other user profiles.
       allow create: if isOwner(userId) || isAdmin();
-      // Users can read their own profile. Admins can read any profile.
+      // Any signed-in user can read any profile (needed for member lists).
       allow read: if isSignedIn();
       // Users can only update their own profile. Admins can update any profile.
       allow update: if isOwner(userId) || isAdmin();
@@ -46,10 +47,12 @@ service cloud.firestore {
 
     // Rules for the 'families' collection
     match /families/{familyId} {
-      // Authenticated users can read family data (needed for selections).
-      allow read: if isSignedIn();
-      // Admins can create/update/delete families.
-      allow write: if isSignedIn() && isAdmin();
+      // Any signed in user can create a family (for signup).
+      allow create: if isSignedIn();
+      // Authenticated users who are members of the family can read it.
+      allow read: if isSignedIn() && isFamilyMember(familyId);
+      // Only admins of the family can update/delete it.
+      allow update, delete: if isSignedIn() && isFamilyMember(familyId) && isAdmin();
       
       // Rules for the 'transactions' subcollection
       match /transactions/{transactionId} {
