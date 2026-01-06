@@ -22,12 +22,14 @@ export default function DashboardPage() {
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>('all');
 
-  const familyMembersQuery = useMemoFirebase(() => {
-    if (!firestore || !currentFamilyId) return null;
-    return query(collection(firestore, 'users'), where('familyId', '==', currentFamilyId));
-  }, [firestore, currentFamilyId]);
+  // This query was causing permission errors because a user can only read their own profile, not list others.
+  // We will derive the list from the currently logged in user.
+  const familyMembers = useMemo(() => {
+    if (!userProfile) return [];
+    return [userProfile];
+  }, [userProfile]);
+  const isMembersLoading = isUserLoading;
 
-  const { data: familyMembers, isLoading: isMembersLoading } = useCollection<UserProfile>(familyMembersQuery);
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
