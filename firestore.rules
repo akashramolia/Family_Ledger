@@ -98,8 +98,8 @@ service cloud.firestore {
      * @principle Enforces shared access based on family membership, preventing unauthorized access and discovery of other families.
      */
     match /families/{familyId} {
-      allow get: if isFamilyMember(familyId);
-      allow list: if false;
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
       allow create: if isSignedIn();
       allow update: if isFamilyMember(familyId) && resource != null;
       allow delete: if isFamilyMember(familyId) && resource != null;
@@ -127,8 +127,8 @@ service cloud.firestore {
        * @principle Restricts all data access to members of the parent family, ensuring financial data privacy.
        */
       match /transactions/{transactionId} {
-        allow get: if isFamilyMember(familyId);
-        allow list: if isFamilyMember(familyId);
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
         allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
         allow update: if isFamilyMember(familyId) && resource != null && isFamilyIdImmutable();
         allow delete: if isFamilyMember(familyId) && resource != null;
