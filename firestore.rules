@@ -51,7 +51,7 @@ service cloud.firestore {
       // Admins can list all families. Members can only read their own.
       allow list: if isSignedIn() && isAdmin();
       allow get: if isSignedIn() && isFamilyMember(familyId);
-      // Only admins of the family can update/delete it.
+      // Only admins can update/delete it.
       allow update, delete: if isSignedIn() && isAdmin();
       
       // Rules for the 'transactions' subcollection
