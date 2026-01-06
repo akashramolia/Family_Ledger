@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Landmark, TrendingDown, TrendingUp } from 'lucide-react';
 import { StatsCard } from '@/components/stats-card';
@@ -29,11 +29,11 @@ export default function AdminDashboardPage() {
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
 
   // Set default selected family when families load
-  useState(() => {
+  useEffect(() => {
     if (families && families.length > 0 && !selectedFamilyId) {
       setSelectedFamilyId(families[0].id);
     }
-  });
+  }, [families, selectedFamilyId]);
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !selectedFamilyId) return null;
@@ -56,29 +56,29 @@ export default function AdminDashboardPage() {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [], overviewData: [] };
     }
 
-    const totalIncome = familyTransactions
+    const income = familyTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
-    const totalExpense = familyTransactions
+    const expense = familyTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Expense')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
-    const totalInvestment = familyTransactions
+    const investment = familyTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Investment')
       .reduce((acc, tx) => acc + tx.amount, 0);
 
-    const overviewData = [
+    const overview = [
       { month: 'Jan', income: 8000, expense: 4500 },
       { month: 'Feb', income: 8100, expense: 4600 },
       { month: 'Mar', income: 8200, expense: 4550 },
       { month: 'Apr', income: 8050, expense: 4700 },
       { month: 'May', income: 9500, expense: 5200 },
       { month: 'Jun', income: 9500, expense: 5300 },
-      { month: 'Jul', income: totalIncome, expense: totalExpense },
+      { month: 'Jul', income: income, expense: expense },
     ];
 
-    const expenseBreakdownData = transactionHeads
+    const breakdown = transactionHeads
       .filter(h => h.type === 'Expense')
       .map((head, index) => {
         const amount = familyTransactions
@@ -92,7 +92,7 @@ export default function AdminDashboardPage() {
       })
       .filter(d => d.amount > 0);
 
-      return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData, overviewData };
+      return { totalIncome: income, totalExpense: expense, totalInvestment: investment, expenseBreakdownData: breakdown, overviewData: overview };
 
   }, [familyTransactions, transactionHeads]);
   
@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
   }
 
   if (!families || families.length === 0) {
-      return <div>No families found.</div>
+      return <FamilyManagement />
   }
 
   return (
