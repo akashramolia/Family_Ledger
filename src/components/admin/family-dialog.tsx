@@ -1,0 +1,115 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useFirestore, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import type { Family } from '@/lib/types';
+import type { User as AuthUser } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+
+type FamilyDialogProps = {
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+  family: Family | null;
+  user: AuthUser | null;
+};
+
+export function FamilyDialog({ isOpen, setIsOpen, family, user }: FamilyDialogProps) {
+  const [name, setName] = useState('');
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (family) {
+      setName(family.name);
+    } else {
+      setName('');
+    }
+  }, [family, isOpen]);
+
+  const handleSubmit = async () => {
+    if (!name.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Family name is required.",
+      });
+      return;
+    }
+
+    if (!firestore) return;
+
+    if (family) {
+      // Editing existing family
+      const familyRef = doc(firestore, 'families', family.id);
+      setDocumentNonBlocking(familyRef, { name }, { merge: true });
+      toast({
+        title: "Family updated",
+        description: `The family name has been changed to "${name}".`,
+      });
+    } else {
+      // Creating new family
+      if (!user) {
+        toast({
+          variant: "destructive",
+          title: "Authentication error",
+          description: "You must be logged in to create a family.",
+        });
+        return;
+      }
+      const familiesCollection = collection(firestore, 'families');
+      const newFamily = {
+        name,
+        createdAt: new Date().toISOString(),
+        createdBy: user.uid,
+      };
+      addDocumentNonBlocking(familiesCollection, newFamily);
+      toast({
+        title: "Family created",
+        description: `The "${name}" family has been created.`,
+      });
+    }
+
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{family ? 'Edit' : 'Create'} Family</DialogTitle>
+          <DialogDescription>
+            {family ? 'Update the name of this family.' : 'Enter a name for the new family.'}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">
+              Family Name
+            </Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="col-span-3"
+              placeholder="e.g., The Incredibles"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={handleSubmit}>Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

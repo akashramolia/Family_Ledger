@@ -1,0 +1,128 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useFirestore, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import type { TransactionHead, TransactionType } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+
+type TransactionHeadDialogProps = {
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+  head: TransactionHead | null;
+};
+
+export function TransactionHeadDialog({ isOpen, setIsOpen, head }: TransactionHeadDialogProps) {
+  const [name, setName] = useState('');
+  const [type, setType] = useState<TransactionType | ''>('');
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (head) {
+      setName(head.name);
+      setType(head.type);
+    } else {
+      setName('');
+      setType('');
+    }
+  }, [head, isOpen]);
+
+  const handleSubmit = async () => {
+    if (!name || !type) {
+      toast({
+        variant: "destructive",
+        title: "Missing fields",
+        description: "Please fill out all required fields.",
+      });
+      return;
+    }
+
+    if (!firestore) return;
+
+    const headData = { name, type };
+
+    if (head) {
+      // Editing existing head
+      const headRef = doc(firestore, 'transactionHeads', head.id);
+      setDocumentNonBlocking(headRef, headData, { merge: true });
+      toast({
+        title: "Transaction head updated",
+        description: `"${name}" has been saved.`,
+      });
+    } else {
+      // Creating new head
+      const headsCollection = collection(firestore, 'transactionHeads');
+      addDocumentNonBlocking(headsCollection, headData);
+      toast({
+        title: "Transaction head created",
+        description: `"${name}" has been added.`,
+      });
+    }
+
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{head ? 'Edit' : 'Add'} Transaction Head</DialogTitle>
+          <DialogDescription>
+            {head ? 'Update the details for this category.' : 'Create a new category for transactions.'}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">
+              Name
+            </Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="col-span-3"
+              placeholder="e.g. Groceries"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="type" className="text-right">
+              Type
+            </Label>
+            <Select onValueChange={(value) => setType(value as TransactionType)} value={type}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select a type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Income">Income</SelectItem>
+                <SelectItem value="Expense">Expense</SelectItem>
+                <SelectItem value="Investment">Investment</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={handleSubmit}>Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

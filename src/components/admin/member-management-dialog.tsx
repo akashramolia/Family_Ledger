@@ -1,0 +1,182 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  useFirestore, useCollection, useMemoFirebase,
+  addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking
+} from '@/firebase';
+import type { Family, User } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+import { collection, doc } from 'firebase/firestore';
+import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
+
+type MemberManagementDialogProps = {
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+  family: Family;
+};
+
+export function MemberManagementDialog({ isOpen, setIsOpen, family }: MemberManagementDialogProps) {
+  const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberEmail, setNewMemberEmail] = useState('');
+  const [editingMember, setEditingMember] = useState<User | null>(null);
+
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const membersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'families', family.id, 'members');
+  }, [firestore, family.id]);
+
+  const { data: members, isLoading } = useCollection<User>(membersQuery);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setNewMemberName('');
+      setNewMemberEmail('');
+      setEditingMember(null);
+    }
+  }, [isOpen]);
+
+  const handleAddMember = () => {
+    if (!newMemberName || !newMemberEmail) {
+      toast({ variant: 'destructive', title: 'Please enter name and email.' });
+      return;
+    }
+    if (!firestore) return;
+
+    const memberCollection = collection(firestore, 'families', family.id, 'members');
+    addDocumentNonBlocking(memberCollection, {
+      name: newMemberName,
+      email: newMemberEmail,
+      familyId: family.id,
+      role: 'Member',
+      avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
+    });
+
+    toast({ title: 'Member added!' });
+    setNewMemberName('');
+    setNewMemberEmail('');
+  };
+  
+  const handleUpdateMember = () => {
+    if (!editingMember) return;
+    if (!firestore) return;
+
+    const memberRef = doc(firestore, 'families', family.id, 'members', editingMember.id);
+    setDocumentNonBlocking(memberRef, { 
+      name: editingMember.name, 
+      email: editingMember.email 
+    }, { merge: true });
+
+    toast({ title: 'Member updated!' });
+    setEditingMember(null);
+  }
+
+  const handleDeleteMember = (memberId: string) => {
+    if (!firestore) return;
+    const memberRef = doc(firestore, 'families', family.id, 'members', memberId);
+    deleteDocumentNonBlocking(memberRef);
+    toast({ title: 'Member removed.' });
+  };
+  
+  const handleEditClick = (member: User) => {
+    setEditingMember({ ...member });
+  }
+  
+  const handleEditingChange = (field: keyof User, value: string) => {
+    if (editingMember) {
+      setEditingMember({ ...editingMember, [field]: value });
+    }
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Manage Members for {family.name}</DialogTitle>
+          <DialogDescription>
+            Add, edit, or remove members from this family.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="flex gap-2 items-end">
+            <div className="grid flex-1 gap-1.5">
+              <Label htmlFor="new-name">Name</Label>
+              <Input id="new-name" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} />
+            </div>
+            <div className="grid flex-1 gap-1.5">
+              <Label htmlFor="new-email">Email</Label>
+              <Input id="new-email" type="email" value={newMemberEmail} onChange={e => setNewMemberEmail(e.target.value)} />
+            </div>
+            <Button onClick={handleAddMember} size="sm">
+              <PlusCircle className="mr-2 h-4 w-4" /> Add
+            </Button>
+          </div>
+        
+          <div className="max-h-64 overflow-y-auto">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {isLoading && <TableRow><TableCell colSpan={3}>Loading...</TableCell></TableRow>}
+                    {members?.map(member => (
+                        <TableRow key={member.id}>
+                            <TableCell>
+                              {editingMember?.id === member.id ? (
+                                <Input value={editingMember.name} onChange={(e) => handleEditingChange('name', e.target.value)} />
+                              ) : (
+                                member.name
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {editingMember?.id === member.id ? (
+                                <Input type="email" value={editingMember.email} onChange={(e) => handleEditingChange('email', e.target.value)} />
+                              ) : (
+                                member.email
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {editingMember?.id === member.id ? (
+                                    <Button size="icon" variant="ghost" onClick={handleUpdateMember}><Save className="h-4 w-4" /></Button>
+                                ) : (
+                                    <Button size="icon" variant="ghost" onClick={() => handleEditClick(member)}><Edit className="h-4 w-4" /></Button>
+                                )}
+                                <Button size="icon" variant="ghost" onClick={() => handleDeleteMember(member.id)} className="text-destructive hover:text-destructive">
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

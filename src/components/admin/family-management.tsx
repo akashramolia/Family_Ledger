@@ -25,30 +25,33 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import { useCollection, useFirestore, useUser, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useCollection, useFirestore, useUser, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import type { Family, User } from '@/lib/types';
-import { collection, collectionGroup, query } from 'firebase/firestore';
+import { collection, collectionGroup, query, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
+import { FamilyDialog } from './family-dialog';
+import { MemberManagementDialog } from './member-management-dialog';
 
 export function FamilyManagement() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [newFamilyName, setNewFamilyName] = useState('');
+  const [isFamilyDialogOpen, setIsFamilyDialogOpen] = useState(false);
+  const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
+  const [selectedFamily, setSelectedFamily] = useState<Family | null>(null);
   
   const firestore = useFirestore();
-  const { user, isUserLoading: isAuthLoading } = useUser();
+  const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
   const { data: families, isLoading: familiesLoading } = useCollection<Family>(
@@ -59,40 +62,33 @@ export function FamilyManagement() {
     useMemoFirebase(() => firestore ? query(collectionGroup(firestore, 'members')) : null, [firestore])
   );
   
-  const handleCreateFamily = async () => {
-    if (!newFamilyName.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Family name is required.",
-      });
-      return;
-    }
-    if (!user || !firestore) {
-      toast({
-        variant: "destructive",
-        title: "Authentication error",
-        description: "You must be logged in to create a family.",
-      });
-      return;
-    }
+  const handleAddNewFamily = () => {
+    setSelectedFamily(null);
+    setIsFamilyDialogOpen(true);
+  }
 
-    const newFamily = {
-      name: newFamilyName,
-      createdAt: new Date().toISOString(),
-      createdBy: user.uid,
-    };
-
-    const familiesCollection = collection(firestore, 'families');
-    addDocumentNonBlocking(familiesCollection, newFamily);
-
-    toast({
-      title: "Family created!",
-      description: `The "${newFamilyName}" family has been successfully created.`,
-    });
-
-    setNewFamilyName('');
-    setIsDialogOpen(false);
+  const handleEditFamily = (family: Family) => {
+    setSelectedFamily(family);
+    setIsFamilyDialogOpen(true);
   };
+  
+  const handleManageMembers = (family: Family) => {
+    setSelectedFamily(family);
+    setIsMemberDialogOpen(true);
+  }
+
+  const handleDeleteFamily = (familyId: string) => {
+    if (!firestore) return;
+    // Note: This does not delete subcollections like members and transactions.
+    // A more robust solution would use a Cloud Function.
+    const docRef = doc(firestore, 'families', familyId);
+    deleteDocumentNonBlocking(docRef);
+    toast({
+      title: "Family deleted",
+      description: "The family has been removed.",
+    });
+  }
+
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
@@ -100,111 +96,114 @@ export function FamilyManagement() {
 
   const usersById = users?.reduce((acc, u) => ({ ...acc, [u.id]: u }), {} as Record<string, User>);
 
-
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-            <div>
-                <CardTitle>Family Management</CardTitle>
-                <CardDescription>
-                Create and manage families and their members.
-                </CardDescription>
-            </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm">
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Add Family
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create a New Family</DialogTitle>
-                  <DialogDescription>
-                    Enter a name for the new family.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="name" className="text-right">
-                      Family Name
-                    </Label>
-                    <Input
-                      id="name"
-                      value={newFamilyName}
-                      onChange={(e) => setNewFamilyName(e.target.value)}
-                      className="col-span-3"
-                      placeholder="e.g., The Incredibles"
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button onClick={handleCreateFamily}>Create Family</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Family Name</TableHead>
-              <TableHead>Members</TableHead>
-              <TableHead>Created By</TableHead>
-              <TableHead>Created At</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {families?.map((family) => {
-              const familyMembers = users?.filter((u) => u.familyId === family.id) || [];
-              const creator = family.createdBy && usersById ? usersById[family.createdBy] : null;
-              
-              return (
-                <TableRow key={family.id}>
-                  <TableCell className="font-medium">{family.name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                        {familyMembers.length > 0 
-                            ? familyMembers.map(m => <Badge key={m.id} variant="secondary">{m.name}</Badge>)
-                            : <span className="text-xs text-muted-foreground">No members yet</span>
-                        }
-                    </div>
-                  </TableCell>
-                   <TableCell className="text-sm text-muted-foreground">
-                    {creator ? creator.name : 'Unknown'}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {family.createdAt ? formatDate(family.createdAt) : 'N/A'}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit Family</DropdownMenuItem>
-                        <DropdownMenuItem>Manage Members</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
-                          Delete Family
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+              <div>
+                  <CardTitle>Family Management</CardTitle>
+                  <CardDescription>
+                  Create and manage families and their members.
+                  </CardDescription>
+              </div>
+              <Button size="sm" onClick={handleAddNewFamily}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Family
+              </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Family Name</TableHead>
+                <TableHead>Members</TableHead>
+                <TableHead>Created By</TableHead>
+                <TableHead>Created At</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {families?.map((family) => {
+                const familyMembers = users?.filter((u) => u.familyId === family.id) || [];
+                const creator = family.createdBy && usersById && usersById[family.createdBy] ? usersById[family.createdBy] : null;
+                
+                return (
+                  <TableRow key={family.id}>
+                    <TableCell className="font-medium">{family.name}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                          {familyMembers.length > 0 
+                              ? familyMembers.map(m => <Badge key={m.id} variant="secondary">{m.name}</Badge>)
+                              : <span className="text-xs text-muted-foreground">No members yet</span>
+                          }
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {creator ? creator.name : 'Unknown'}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {family.createdAt ? formatDate(family.createdAt) : 'N/A'}
+                    </TableCell>
+                    <TableCell>
+                      <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleEditFamily(family)}>Edit Family</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleManageMembers(family)}>Manage Members</DropdownMenuItem>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive">
+                                Delete Family
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the family. Sub-collections like members and transactions will NOT be deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteFamily(family.id)}>Continue</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <FamilyDialog 
+        isOpen={isFamilyDialogOpen}
+        setIsOpen={setIsFamilyDialogOpen}
+        family={selectedFamily}
+        user={authUser}
+      />
+      
+      {selectedFamily && (
+        <MemberManagementDialog
+          isOpen={isMemberDialogOpen}
+          setIsOpen={setIsMemberDialogOpen}
+          family={selectedFamily}
+        />
+      )}
+    </>
   );
 }

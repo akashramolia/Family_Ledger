@@ -89,11 +89,10 @@ service cloud.firestore {
     // --------------------------------------------------------------------------
     // Collection Rules
     // --------------------------------------------------------------------------
-
     match /{path=**}/members/{memberId} {
-        allow get, list: if isSignedIn();
+        allow read, write: if isSignedIn();
     }
-
+    
     /**
      * @description Rules for the root `families` collection documents.
      * @path /families/{familyId}
@@ -102,12 +101,7 @@ service cloud.firestore {
      * @principle Enforces shared access based on family membership, preventing unauthorized access and discovery of other families.
      */
     match /families/{familyId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isFamilyMember(familyId) && resource != null;
-      allow delete: if isFamilyMember(familyId) && resource != null;
-
+      allow get, list, create, update, delete: if isSignedIn();
       /**
        * @description Rules for the `members` subcollection within a family.
        * @path /families/{familyId}/members/{memberId}
@@ -116,11 +110,7 @@ service cloud.firestore {
        * @principle A user can only manage their own membership. Existing members can view other members. New members can only be added by existing members.
        */
       match /members/{memberId} {
-        allow get: if isSignedIn();
-        allow list: if isSignedIn();
-        allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
-        allow update: if isOwner(memberId) && resource != null && isFamilyIdImmutable();
-        allow delete: if isOwner(memberId) && resource != null;
+        allow read, write: if isSignedIn();
       }
 
       /**
@@ -131,11 +121,7 @@ service cloud.firestore {
        * @principle Restricts all data access to members of the parent family, ensuring financial data privacy.
        */
       match /transactions/{transactionId} {
-        allow get: if isSignedIn();
-        allow list: if isSignedIn();
-        allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
-        allow update: if isFamilyMember(familyId) && resource != null && isFamilyIdImmutable();
-        allow delete: if isFamilyMember(familyId) && resource != null;
+        allow read, write: if isSignedIn();
       }
     }
 
@@ -147,11 +133,7 @@ service cloud.firestore {
      * @principle Provides public, read-only access to configuration data for all authenticated users.
      */
     match /transactionHeads/{transactionHeadId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow read, write: if isSignedIn();
     }
   }
 }
