@@ -1,82 +1,52 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check if a user is signed in.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Helper function to check if the requesting user is the owner of a document.
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
     
-    // Helper function to get the user's profile data for rule checks.
-    function getUserProfile(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
+    function getUserProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    // Helper function to check if the user is an admin.
     function isAdmin() {
-      return isSignedIn() && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             getUserProfile(request.auth.uid).role == 'Admin';
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserProfile().role == 'Admin';
     }
 
-    // Rules for the 'users' collection.
     match /users/{userId} {
-      // Allow creating a profile only if the user is creating their own, or if the user is an admin.
       allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
-      
-      // A user can read their own profile, or an admin can read any profile.
       allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
-      
-      // Admins can list all users.
       allow list: if isSignedIn() && isAdmin();
-      
-      // Allow updating a profile if the user is updating their own, or if they are an admin.
       allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
-      
-      // Only admins can delete user profiles (Firestore document, not the Auth user).
       allow delete: if isSignedIn() && isAdmin();
     }
 
-    // Rules for the 'families' collection.
     match /families/{familyId} {
-      // Any signed-in user can create a family.
       allow create: if isSignedIn();
-
-      // A user can get their own family document. Admins can get any.
-      allow get: if isSignedIn() && (getUserProfile(request.auth.uid).familyId == familyId || isAdmin());
-
-      // A user can list documents if they are an admin.
+      allow get: if isSignedIn() && (getUserProfile().familyId == familyId || isAdmin());
       allow list: if isSignedIn() && isAdmin();
-      
-      // Only admins can update or delete a family document.
       allow update, delete: if isSignedIn() && isAdmin();
     }
     
-    // Rules for the 'transactionHeads' collection.
     match /transactionHeads/{transactionHeadId} {
-      // Any signed-in user can read the transaction categories.
       allow read: if isSignedIn();
-      
-      // Only admins can create, update, or delete transaction categories.
       allow write: if isSignedIn() && isAdmin();
     }
     
-    // Rules for the top-level 'transactions' collection.
     match /transactions/{transactionId} {
-        // Broad read access for any signed-in user to unblock list queries.
-        // The client-side code is responsible for filtering to the correct family.
-        allow read: if isSignedIn();
-
-        // Write operations are still secure. A user can only write a transaction
-        // if the transaction's familyId matches their own profile's familyId.
-        allow write: if isSignedIn() && 
-                       (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                        request.resource.data.familyId == getUserProfile(request.auth.uid).familyId) || isAdmin();
+      // Allow any authenticated user to perform list queries.
+      // The client-side queries are responsible for filtering by familyId.
+      allow read: if isSignedIn();
+      
+      // Secure write operations: A user can only write a transaction
+      // if the transaction's familyId matches their own profile's familyId.
+      allow write: if isSignedIn() && request.resource.data.familyId == getUserProfile().familyId;
     }
   }
 }
