@@ -19,12 +19,15 @@ service cloud.firestore {
     
     // Helper function to check if the user is an admin.
     function isAdmin() {
-      return isSignedIn() && getUserProfile(request.auth.uid).role == 'Admin';
+      // Check if user is signed in and if their profile exists and has the 'Admin' role.
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             getUserProfile(request.auth.uid).role == 'Admin';
     }
 
     // Rules for the 'users' collection.
     match /users/{userId} {
-      // Allow creating a profile only if the user is creating their own. Admins can create any.
+      // Allow creating a profile only if the user is creating their own, or if the user is an admin.
       allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
       
       // Allow reading a profile if the user is reading their own, or if they are an admin.
@@ -42,7 +45,7 @@ service cloud.firestore {
 
     // Rules for the 'families' collection.
     match /families/{familyId} {
-      // Any signed-in user can create a family (e.g., during initial sign-up).
+      // Any signed-in user can create a family.
       allow create: if isSignedIn();
 
       // A user can get their own family document. Admins can get any.
@@ -66,13 +69,16 @@ service cloud.firestore {
     
     // Rules for the top-level 'transactions' collection.
     match /transactions/{transactionId} {
-      // A user can read/write a transaction if its familyId matches their own profile's familyId.
-      // Admins can read/write any transaction.
-      allow read, write: if isSignedIn() && (
-                            request.resource.data.familyId == getUserProfile(request.auth.uid).familyId 
-                            || resource.data.familyId == getUserProfile(request.auth.uid).familyId
-                            || isAdmin()
-                          );
+        // For a LIST (query) operation, there is no `resource` or `request.resource`. 
+        // The query itself must be secure. The client-side queries are already filtering by familyId.
+        // This rule ensures that any document read (get or list) or written must match the user's familyId.
+        allow read, write: if isSignedIn() && 
+                            (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                             (
+                               (request.method in ['get', 'list'] && getUserProfile(request.auth.uid).familyId == resource.data.familyId) ||
+                               (request.method in ['create', 'update', 'delete'] && getUserProfile(request.auth.uid).familyId == request.resource.data.familyId)
+                             )
+                            ) || isAdmin();
     }
   }
 }
