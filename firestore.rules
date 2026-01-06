@@ -2,64 +2,69 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
+    // Helper function to check if a user is signed in.
     function isSignedIn() {
       return request.auth != null;
     }
 
+    // Helper function to check if the requesting user is the owner of a document.
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-    // Returns true if the user's profile document exists.
-    function userProfileExists() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
-    // Get the user's profile data.
-    function getUserProfile() {
+    // Helper function to get the requesting user's profile data.
+    function getMyProfile() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-    
-    // Returns true if the user belongs to the given familyId
-    function isFamilyMember(familyId) {
-      return userProfileExists() && getUserProfile().familyId == familyId;
-    }
-    
-    // Returns true if the user has the 'Admin' role.
+
+    // Helper function to check if the user is an admin.
     function isAdmin() {
-      return userProfileExists() && getUserProfile().role == 'Admin';
+      return isSignedIn() && getMyProfile().role == 'Admin';
     }
 
-    // Rules for the 'users' collection
+    // Rules for the 'users' collection.
     match /users/{userId} {
-      allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
+      // Allow creating a profile only if the user is creating their own.
+      allow create: if isSignedIn() && isOwner(userId);
+      
+      // Allow reading a profile if the user is reading their own, or if they are an admin.
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      
+      // Admins can list all users.
+      allow list: if isSignedIn() && isAdmin();
+      
+      // Allow updating a profile if the user is updating their own, or if they are an admin.
       allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
-      allow delete: if isAdmin();
+      
+      // Only admins can delete user profiles (Firestore document, not the Auth user).
+      allow delete: if isSignedIn() && isAdmin();
     }
 
-    // Rules for the 'families' collection
+    // Rules for the 'families' collection and its subcollections.
     match /families/{familyId} {
+      // Any signed-in user can create a family (e.g., during initial sign-up).
       allow create: if isSignedIn();
-      // Admins can list all family documents (but not subcollections)
+
+      // Users can get their own family document. Admins can list all families.
+      allow get: if isSignedIn() && getMyProfile().familyId == familyId;
       allow list: if isSignedIn() && isAdmin();
-      // Members can get their own family doc.
-      allow get: if isSignedIn() && isFamilyMember(familyId);
-      // Only admins can update/delete it.
+
+      // Only admins can update or delete a family document.
       allow update, delete: if isSignedIn() && isAdmin();
       
-      // Rules for the 'transactions' subcollection
+      // Rules for the 'transactions' subcollection.
       match /transactions/{transactionId} {
-        // Members of the family can read/write transactions.
-        allow read, write: if isSignedIn() && isFamilyMember(familyId);
+        // Allow read and write access to transactions if the user belongs to the family.
+        allow read, write: if isSignedIn() && getMyProfile().familyId == familyId;
       }
     }
     
-    // Rules for the 'transactionHeads' collection
+    // Rules for the 'transactionHeads' collection.
     match /transactionHeads/{transactionHeadId} {
+      // Any signed-in user can read the transaction categories.
       allow read: if isSignedIn();
+      
+      // Only admins can create, update, or delete transaction categories.
       allow write: if isSignedIn() && isAdmin();
     }
   }
