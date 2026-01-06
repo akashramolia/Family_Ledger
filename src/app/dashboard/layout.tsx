@@ -15,8 +15,8 @@ import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
 import { LayoutDashboard, PlusCircle, Sparkles, LogOut, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
-import { initiateAnonymousSignIn, useAuth } from '@/firebase';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({
   children,
@@ -24,29 +24,28 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
-  
+  const router = useRouter();
+
   useEffect(() => {
     if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+      router.push('/login');
     }
-  }, [isUserLoading, user, auth]);
-
+  }, [isUserLoading, user, router]);
 
   if (isUserLoading || !user) {
     return <div>Loading user...</div>;
   }
-  
-  // This is a temporary User object for the UI, 
+
+  // This is a temporary User object for the UI,
   // until we have user profiles in Firestore
   const displayUser = {
-      id: user.uid,
-      name: user.isAnonymous ? 'Anonymous User' : user.displayName || 'User',
-      email: user.email || 'No email',
-      role: 'Member' as const,
-      familyId: 'fam1', // placeholder
-      avatarId: 'avatar1' // placeholder
-  }
+    id: user.uid,
+    name: user.isAnonymous ? 'Anonymous User' : user.displayName || 'User',
+    email: user.email || 'No email',
+    role: 'Member' as const,
+    familyId: 'fam1', // placeholder
+    avatarId: 'avatar1', // placeholder
+  };
 
   return (
     <SidebarProvider>
@@ -75,7 +74,7 @@ export default function DashboardLayout({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-             <SidebarMenuItem>
+            <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="All Transactions">
                 <Link href="#">
                   <ArrowRightLeft />

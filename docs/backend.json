@@ -55,13 +55,18 @@
           "type": "string",
           "description": "Email address of the family member.",
           "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "description": "Password for the family member's account."
         }
       },
       "required": [
         "id",
         "familyId",
         "name",
-        "email"
+        "email",
+        "password"
       ]
     },
     "TransactionHead": {
@@ -146,8 +151,7 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {

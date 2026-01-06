@@ -11,11 +11,12 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { useUser, useAuth, initiateAnonymousSignIn } from '@/firebase';
+import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
 import { LayoutDashboard, Users, FileText, LogOut, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function AdminLayout({
   children,
@@ -23,13 +24,13 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const { user, isUserLoading } = useUser();
-  const auth = useAuth();
+  const router = useRouter();
   
   useEffect(() => {
     if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+      router.push('/login');
     }
-  }, [isUserLoading, user, auth]);
+  }, [isUserLoading, user, router]);
 
   if (isUserLoading || !user) {
     return <div>Loading admin user...</div>;

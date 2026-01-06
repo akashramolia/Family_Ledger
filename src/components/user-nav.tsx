@@ -19,12 +19,14 @@ import {
 import { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
+import { useAuth, initiateSignOut } from '@/firebase';
 
 type UserNavProps = {
   user: User;
 };
 
 export function UserNav({ user }: UserNavProps) {
+  const auth = useAuth();
   const avatar = PlaceHolderImages.find((img) => img.id === user.avatarId);
   const userInitials = user.name
     .split(' ')
@@ -62,8 +64,8 @@ export function UserNav({ user }: UserNavProps) {
           <DropdownMenuItem>Settings</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-           <Link href="/">Log out</Link>
+        <DropdownMenuItem onClick={() => initiateSignOut(auth)}>
+           Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
