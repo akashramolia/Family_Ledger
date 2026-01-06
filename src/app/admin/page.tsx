@@ -23,18 +23,18 @@ export default function AdminDashboardPage() {
   
   const currentTab = searchParams.get('tab') || 'dashboard';
 
-  // const { data: families, isLoading: familiesLoading } = useCollection<Family>(
-  //   useMemoFirebase(() => (firestore ? collection(firestore, 'families') : null), [firestore])
-  // );
+  const { data: families, isLoading: familiesLoading } = useCollection<Family>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'families') : null), [firestore])
+  );
   
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
 
   // Set default selected family when families load
-  // useEffect(() => {
-  //   if (families && families.length > 0 && !selectedFamilyId) {
-  //     setSelectedFamilyId(families[0].id);
-  //   }
-  // }, [families, selectedFamilyId]);
+  useEffect(() => {
+    if (families && families.length > 0 && !selectedFamilyId) {
+      setSelectedFamilyId(families[0].id);
+    }
+  }, [families, selectedFamilyId]);
 
   // const transactionsQuery = useMemoFirebase(() => {
   //   if (!firestore || !selectedFamilyId) return null;
@@ -103,74 +103,77 @@ export default function AdminDashboardPage() {
   };
 
 
-  // if (familiesLoading || headsLoading) {
-  //     return <div>Loading admin dashboard...</div>;
-  // }
+  if (familiesLoading) { // || headsLoading) {
+      return <div>Loading admin dashboard...</div>;
+  }
   
-  // if (!selectedFamilyId && families && families.length > 0) {
-  //   setSelectedFamilyId(families[0].id);
-  //   return <div>Loading...</div>
-  // }
+  if (!selectedFamilyId && families && families.length > 0) {
+    setSelectedFamilyId(families[0].id);
+    return <div>Loading...</div>
+  }
 
-  // if (!families || families.length === 0) {
-  //     return (
-  //        <Tabs value="families" onValueChange={handleTabChange} className="space-y-4">
-  //           <TabsList>
-  //             <TabsTrigger value="dashboard" disabled>Dashboard</TabsTrigger>
-  //             <TabsTrigger value="families">Families</TabsTrigger>
-  //             <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
-  //           </TabsList>
-  //           <TabsContent value="families">
-  //             <FamilyManagement />
-  //           </TabsContent>
-  //       </Tabs>
-  //     )
-  // }
+  if (!families || families.length === 0) {
+      return (
+         <Tabs defaultValue="families" onValueChange={handleTabChange} className="space-y-4">
+            <TabsList>
+              <TabsTrigger value="dashboard" disabled>Dashboard</TabsTrigger>
+              <TabsTrigger value="families">Families</TabsTrigger>
+              <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
+            </TabsList>
+            <TabsContent value="families">
+              <FamilyManagement />
+            </TabsContent>
+            <TabsContent value="heads">
+              <HeadManagement />
+            </TabsContent>
+        </Tabs>
+      )
+  }
 
   return (
-    // <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-4">
-    //   <div className="flex items-center justify-between">
-    //     <TabsList>
-    //       <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-    //       <TabsTrigger value="families">Families</TabsTrigger>
-    //       <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
-    //     </TabsList>
-    //     {selectedFamilyId && currentTab === 'dashboard' && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
-    //   </div>
-    //   <TabsContent value="dashboard" className="space-y-6">
-    //     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-    //         <StatsCard title="Total Income" value={totalIncome} icon={TrendingUp} description="This month" />
-    //         <StatsCard title="Total Expenses" value={totalExpense} icon={TrendingDown} description="This month" />
-    //         <StatsCard title="Total Investments" value={totalInvestment} icon={Landmark} description="This month" />
-    //     </div>
-    //     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-    //         <div className="lg:col-span-3">
-    //         <OverviewChart data={overviewData} />
-    //         </div>
-    //         <div className="lg:col-span-2">
-    //         <style>
-    //             {expenseBreakdownData.map((_, index) => `
-    //             :root { --color-expense-cat-${index + 1}: hsl(var(--chart-${(index % 5) + 1})); }
-    //             `)}
-    //         </style>
-    //         <BreakdownChart 
-    //             data={expenseBreakdownData}
-    //             title="Expense Breakdown"
-    //             description="Spending by category this month."
-    //             />
-    //         </div>
-    //     </div>
-    //     <div>
-    //         {selectedFamilyId && <RecentTransactions familyId={selectedFamilyId} limit={10}/>}
-    //     </div>
-    //   </TabsContent>
-    //   <TabsContent value="families">
-    //     <FamilyManagement />
-    //   </TabsContent>
-    //   <TabsContent value="heads">
-    //     <HeadManagement />
-    //   </TabsContent>
-    // </Tabs>
-    <div>Admin page content commented out for debugging.</div>
+    <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-4">
+      <div className="flex items-center justify-between">
+        <TabsList>
+          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+          <TabsTrigger value="families">Families</TabsTrigger>
+          <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
+        </TabsList>
+        {selectedFamilyId && currentTab === 'dashboard' && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
+      </div>
+      <TabsContent value="dashboard" className="space-y-6">
+        {/* <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <StatsCard title="Total Income" value={totalIncome} icon={TrendingUp} description="This month" />
+            <StatsCard title="Total Expenses" value={totalExpense} icon={TrendingDown} description="This month" />
+            <StatsCard title="Total Investments" value={totalInvestment} icon={Landmark} description="This month" />
+        </div>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+            <OverviewChart data={overviewData} />
+            </div>
+            <div className="lg:col-span-2">
+            <style>
+                {expenseBreakdownData.map((_, index) => `
+                :root { --color-expense-cat-${index + 1}: hsl(var(--chart-${(index % 5) + 1})); }
+                `)}
+            </style>
+            <BreakdownChart 
+                data={expenseBreakdownData}
+                title="Expense Breakdown"
+                description="Spending by category this month."
+                />
+            </div>
+        </div>
+        <div>
+            {selectedFamilyId && <RecentTransactions familyId={selectedFamilyId} limit={10}/>}
+        </div> */}
+        <div>Admin dashboard content commented out for debugging.</div>
+      </TabsContent>
+      <TabsContent value="families">
+        <FamilyManagement />
+      </TabsContent>
+      <TabsContent value="heads">
+        <HeadManagement />
+      </TabsContent>
+    </Tabs>
   );
 }
