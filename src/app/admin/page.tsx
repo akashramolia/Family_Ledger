@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -148,7 +147,7 @@ export default function AdminDashboardPage() {
             <StatsCard title="Total Expenses" value={totalExpense} icon={TrendingDown} description="This month" />
             <StatsCard title="Total Investments" value={totalInvestment} icon={Landmark} description="This month" />
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+        {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
             <div className="lg:col-span-3">
             <OverviewChart data={overviewData} />
             </div>
@@ -164,7 +163,7 @@ export default function AdminDashboardPage() {
                 description="Spending by category this month."
                 />
             </div>
-        </div>
+        </div> */}
         {/* <div>
             {selectedFamilyId && <RecentTransactions familyId={selectedFamilyId} limit={10}/>}
         </div> */}
