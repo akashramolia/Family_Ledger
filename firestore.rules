@@ -10,40 +10,55 @@ service cloud.firestore {
     function getUserData(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data;
     }
+    
+    function userFamilyId() {
+      return getUserData(request.auth.uid).familyId;
+    }
 
     function isOwnProfile(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
     
     function isAdmin() {
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      return isSignedIn() && userDoc != null && userDoc.data.role == 'Admin';
+      let userDoc = getUserData(request.auth.uid);
+      return isSignedIn() && userDoc != null && userDoc.role == 'Admin';
     }
     
     match /users/{userId} {
-      allow get: if isOwnProfile(userId) || isAdmin();
+      // Admins can read any profile, users can read their own.
+      allow get: if isAdmin() || isOwnProfile(userId);
+      // Deny listing users for security.
+      allow list: if false; 
+      // A user can create their own profile.
       allow create: if isOwnProfile(userId);
+      // A user can update their own profile.
       allow update: if isOwnProfile(userId);
+      // Only an admin can delete a user profile document.
       allow delete: if isAdmin();
-      // list is intentionally denied for security
     }
 
     match /families/{familyId} {
+      // Any authenticated user can read family data (needed for UI).
       allow read: if isSignedIn();
+      // Only admins can modify families.
       allow write: if isAdmin();
     }
     
     match /transactionHeads/{transactionHeadId} {
+      // Any authenticated user can read transaction categories.
       allow read: if isSignedIn();
+      // Only admins can modify transaction categories.
       allow write: if isAdmin();
     }
     
     match /transactions/{transactionId} {
-      function userFamilyId() {
-        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.familyId;
-      }
-
-      allow read: if isAdmin() || (isSignedIn() && resource.data.familyId == userFamilyId());
+      // For single document reads, check the resource's familyId.
+      allow get: if isAdmin() || (isSignedIn() && resource.data.familyId == userFamilyId());
+      
+      // For queries, ensure the query filters by the user's familyId.
+      allow list: if isAdmin() || (isSignedIn() && request.query.get('familyId') == userFamilyId());
+      
+      // For writes, check the incoming document's familyId.
       allow write: if isAdmin() || (isSignedIn() && request.resource.data.familyId == userFamilyId());
     }
   }
