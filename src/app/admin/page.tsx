@@ -88,7 +88,7 @@ export default function AdminDashboardPage() {
 
       return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData, overviewData };
 
-  }, [familyTransactions, transactionHeads, totalIncome, totalExpense]);
+  }, [familyTransactions, transactionHeads]);
 
   if (familiesLoading || headsLoading || (selectedFamilyId && transactionsLoading)) {
       return <div>Loading admin dashboard...</div>;
