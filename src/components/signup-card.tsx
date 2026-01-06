@@ -52,39 +52,44 @@ export function SignUpCard() {
     }
 
     try {
-      // First, check if a user profile was pre-created by an admin
-      const userProfileQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
-      const querySnapshot = await getDocs(userProfileQuery);
-      
+      // First, create the user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
       
+      // Update the auth profile with the display name
       await updateProfile(user, { displayName: values.name });
 
+      // Check if a profile was pre-created by an admin
+      const userProfileQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
+      const querySnapshot = await getDocs(userProfileQuery);
+      
+      let finalProfile: any;
+
       if (!querySnapshot.empty) {
-        // A profile for this email already exists. Link the new Auth UID to it.
-        const userDoc = querySnapshot.docs[0];
-        const batch = writeBatch(firestore);
-
-        // Reference to the new document location with the correct UID
-        const newUserDocRef = doc(firestore, 'users', user.uid);
-        const existingProfileData = userDoc.data();
+        // A profile for this email already exists. Use its data.
+        const existingProfileData = querySnapshot.docs.find(doc => doc.id !== user.uid)?.data();
         
-        const finalProfile = {
-          ...existingProfileData,
+        finalProfile = {
+          // Start with the existing data (most importantly familyId and role)
+          ...(existingProfileData || {}),
+          id: user.uid, // CRITICAL: The document ID is the user's auth UID
           name: values.name, // Update name to what user entered on sign up
-          id: user.uid, // Ensure ID is the auth UID
+          email: values.email,
         };
-
-        // Set the new document
-        batch.set(newUserDocRef, finalProfile);
-
-        // Delete the old, pre-registered document if its ID is different
-        if (userDoc.id !== user.uid) {
-          batch.delete(userDoc.ref);
-        }
         
-        await batch.commit();
+        // Clean up old doc if it has a different ID
+        const oldDoc = querySnapshot.docs.find(d => d.id !== user.uid);
+        if (oldDoc) {
+             const batch = writeBatch(firestore);
+             const userDocRef = doc(firestore, 'users', user.uid);
+             batch.set(userDocRef, finalProfile);
+             batch.delete(oldDoc.ref);
+             await batch.commit();
+        } else {
+            const userDocRef = doc(firestore, 'users', user.uid);
+            await setDoc(userDocRef, finalProfile, { merge: true });
+        }
+
 
         toast({
           title: 'Account created!',
@@ -93,14 +98,13 @@ export function SignUpCard() {
 
       } else {
         // No pre-existing profile, this is a brand new user creating their own family.
-        const familiesCollection = collection(firestore, 'families');
-        const familyDocRef = await addDoc(familiesCollection, {
+        const familyDocRef = await addDoc(collection(firestore, 'families'), {
           name: `${values.name}'s Family`,
           createdAt: new Date().toISOString(),
           createdBy: user.uid, 
         });
 
-        const userProfile = {
+        finalProfile = {
           id: user.uid,
           name: values.name,
           email: values.email,
@@ -110,7 +114,7 @@ export function SignUpCard() {
         };
         
         const userDocRef = doc(firestore, 'users', user.uid);
-        await setDoc(userDocRef, userProfile);
+        await setDoc(userDocRef, finalProfile);
 
         toast({
           title: 'Account created!',
@@ -123,8 +127,8 @@ export function SignUpCard() {
       let description = 'An unknown error occurred.';
       if (error.code === 'auth/email-already-in-use') {
         description = 'This email is already registered. Please log in or use a different email.';
-      } else if (error.message) {
-        description = error.message;
+      } else {
+        description = error.message || 'Could not complete sign up.';
       }
       
       toast({
