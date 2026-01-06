@@ -27,7 +27,7 @@ export default function DashboardPage() {
     return query(collection(firestore, 'users'), where('familyId', '==', currentFamilyId));
   }, [firestore, currentFamilyId]);
 
-  // const { data: familyMembers, isLoading: isMembersLoading } = useCollection<UserProfile>(familyMembersQuery);
+  const { data: familyMembers, isLoading: isMembersLoading } = useCollection<UserProfile>(familyMembersQuery);
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
@@ -40,62 +40,62 @@ export default function DashboardPage() {
     );
   }, [firestore, currentFamilyId]);
 
-  // const { data: familyTransactions, isLoading: isTransactionsLoading } = useCollection<Transaction>(transactionsQuery);
+  const { data: familyTransactions, isLoading: isTransactionsLoading } = useCollection<Transaction>(transactionsQuery);
   
-  // const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(
-  //   useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
-  // );
+  const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(
+    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  );
   
-  // const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData } = useMemo(() => {
-  //   if (!familyTransactions || !transactionHeads) {
-  //     return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
-  //   }
+  const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData } = useMemo(() => {
+    if (!familyTransactions || !transactionHeads) {
+      return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
+    }
 
-  //   const filteredTransactions = selectedMemberId === 'all'
-  //     ? familyTransactions
-  //     : familyTransactions.filter(tx => tx.userId === selectedMemberId);
+    const filteredTransactions = selectedMemberId === 'all'
+      ? familyTransactions
+      : familyTransactions.filter(tx => tx.userId === selectedMemberId);
 
-  //   const totalIncome = filteredTransactions
-  //     .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
-  //     .reduce((acc, tx) => acc + tx.amount, 0);
+    const totalIncome = filteredTransactions
+      .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
+      .reduce((acc, tx) => acc + tx.amount, 0);
 
-  //   const totalExpense = filteredTransactions
-  //     .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Expense')
-  //     .reduce((acc, tx) => acc + tx.amount, 0);
+    const totalExpense = filteredTransactions
+      .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Expense')
+      .reduce((acc, tx) => acc + tx.amount, 0);
 
-  //   const totalInvestment = filteredTransactions
-  //     .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Investment')
-  //     .reduce((acc, tx) => acc + tx.amount, 0);
+    const totalInvestment = filteredTransactions
+      .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Investment')
+      .reduce((acc, tx) => acc + tx.amount, 0);
 
-  //   const expenseBreakdownData = (transactionHeads ?? [])
-  //     .filter(h => h.type === 'Expense')
-  //     .map((head, index) => {
-  //       const amount = (filteredTransactions ?? [])
-  //         .filter(tx => tx.transactionHeadId === head.id)
-  //         .reduce((acc, tx) => acc + tx.amount, 0);
-  //       return {
-  //         name: head.name,
-  //         amount: amount,
-  //         fill: `var(--color-expense-cat-${index + 1})`,
-  //       };
-  //     })
-  //     .filter(d => d.amount > 0);
+    const expenseBreakdownData = (transactionHeads ?? [])
+      .filter(h => h.type === 'Expense')
+      .map((head, index) => {
+        const amount = (filteredTransactions ?? [])
+          .filter(tx => tx.transactionHeadId === head.id)
+          .reduce((acc, tx) => acc + tx.amount, 0);
+        return {
+          name: head.name,
+          amount: amount,
+          fill: `var(--color-expense-cat-${index + 1})`,
+        };
+      })
+      .filter(d => d.amount > 0);
 
-  //   return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData };
-  // }, [familyTransactions, transactionHeads, selectedMemberId]);
+    return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData };
+  }, [familyTransactions, transactionHeads, selectedMemberId]);
 
   // Dummy data for chart - replace with real aggregated data later
-  // const overviewData = [
-  //   { month: 'Jan', income: 8000, expense: 4500 },
-  //   { month: 'Feb', income: 8100, expense: 4600 },
-  //   { month: 'Mar', income: 8200, expense: 4550 },
-  //   { month: 'Apr', income: 8050, expense: 4700 },
-  //   { month: 'May', income: 9500, expense: 5200 },
-  //   { month: 'Jun', income: 9500, expense: 5300 },
-  //   { month: 'Jul', income: totalIncome, expense: totalExpense },
-  // ];
+  const overviewData = [
+    { month: 'Jan', income: 8000, expense: 4500 },
+    { month: 'Feb', income: 8100, expense: 4600 },
+    { month: 'Mar', income: 8200, expense: 4550 },
+    { month: 'Apr', income: 8050, expense: 4700 },
+    { month: 'May', income: 9500, expense: 5200 },
+    { month: 'Jun', income: 9500, expense: 5300 },
+    { month: 'Jul', income: totalIncome, expense: totalExpense },
+  ];
 
-  if (isUserLoading || !userProfile) { // || isTransactionsLoading || isHeadsLoading || isMembersLoading) {
+  if (isUserLoading || isTransactionsLoading || isHeadsLoading || isMembersLoading) {
     return <div>Loading...</div>; // Or a proper skeleton loader
   }
 
@@ -110,7 +110,7 @@ export default function DashboardPage() {
           {/* {user && currentFamilyId && <AddTransactionDialog familyId={currentFamilyId} userId={user.uid} />} */}
         </div>
       </div>
-      {/* <div className="grid w-full max-w-sm items-center gap-1.5">
+      <div className="grid w-full max-w-sm items-center gap-1.5">
         <Label htmlFor="member-filter" className="flex items-center">
             <Users className="mr-2 h-4 w-4" />
             Showing data for
@@ -126,12 +126,12 @@ export default function DashboardPage() {
                 ))}
             </SelectContent>
         </Select>
-      </div> */}
-      {/* <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatsCard title="Total Income" value={totalIncome} icon={TrendingUp} description="This month" />
         <StatsCard title="Total Expenses" value={totalExpense} icon={TrendingDown} description="This month" />
         <StatsCard title="Total Investments" value={totalInvestment} icon={Landmark} description="This month" />
-      </div> */}
+      </div>
       {/* <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <OverviewChart data={overviewData} />
