@@ -67,7 +67,7 @@ export default function AdminLayout({
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Families">
-                <Link href="#">
+                <Link href="/admin?tab=families">
                   <Users />
                   <span>Families</span>
                 </Link>
@@ -75,7 +75,7 @@ export default function AdminLayout({
             </SidebarMenuItem>
              <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Transaction Heads">
-                <Link href="#">
+                <Link href="/admin?tab=heads">
                   <FileText />
                   <span>Transaction Heads</span>
                 </Link>

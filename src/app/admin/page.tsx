@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Landmark, TrendingDown, TrendingUp } from 'lucide-react';
 import { StatsCard } from '@/components/stats-card';
 import { OverviewChart } from '@/components/overview-chart';
@@ -15,6 +16,7 @@ import { collection, query, where } from 'firebase/firestore';
 import type { Family, Transaction, TransactionHead } from '@/lib/types';
 
 export default function AdminDashboardPage() {
+  const searchParams = useSearchParams();
   const firestore = useFirestore();
   const { data: families, isLoading: familiesLoading } = useCollection<Family>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'families') : null), [firestore])
@@ -102,9 +104,11 @@ export default function AdminDashboardPage() {
   if (!families || families.length === 0) {
       return <div>No families found.</div>
   }
+  
+  const defaultTab = searchParams.get('tab') || "dashboard";
 
   return (
-    <Tabs defaultValue="dashboard" className="space-y-4">
+    <Tabs defaultValue={defaultTab} className="space-y-4">
       <div className="flex items-center justify-between">
         <TabsList>
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
