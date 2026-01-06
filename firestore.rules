@@ -23,7 +23,8 @@ service cloud.firestore {
     
     // Returns true if the user belongs to the given familyId
     function isFamilyMember(familyId) {
-        return getUserProfile().familyId == familyId;
+        // A user profile must exist to check the familyId
+        return userProfileExists() && getUserProfile().familyId == familyId;
     }
     
     // Returns true if the user has the 'Admin' role.
@@ -34,8 +35,8 @@ service cloud.firestore {
 
     // Rules for the 'users' collection
     match /users/{userId} {
-      // A user can create their own profile, and an admin can create any profile.
-      allow create: if isOwner(userId) || isAdmin();
+      // A user can create their own profile. Admins can create other user profiles.
+      allow create: if (isSignedIn() && isOwner(userId)) || isAdmin();
       // Any signed-in user can read any profile (needed for member lists).
       allow read: if isSignedIn();
       // Users can only update their own profile. Admins can update any profile.
