@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/card';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { collection, addDoc, doc, setDoc, query, where, getDocs } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 const formSchema = z.object({
@@ -52,48 +52,47 @@ export function SignUpCard() {
     }
 
     try {
-      // 1. Create the user in Firebase Auth first.
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
-
-      // 2. Update the user's profile in Auth
-      await updateProfile(user, { displayName: values.name });
-
-      // 3. Check if a user profile was pre-created by an admin
+      // First, check if a user profile was pre-created by an admin
       const userProfileQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
       const querySnapshot = await getDocs(userProfileQuery);
+      
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+      
+      await updateProfile(user, { displayName: values.name });
 
       if (!querySnapshot.empty) {
-        // User profile exists, link auth account to it.
+        // A profile for this email already exists. Link the new Auth UID to it.
         const userDoc = querySnapshot.docs[0];
-        const userDocRef = doc(firestore, 'users', userDoc.id);
+        const batch = writeBatch(firestore);
+
+        // Reference to the new document location with the correct UID
+        const newUserDocRef = doc(firestore, 'users', user.uid);
+        const existingProfileData = userDoc.data();
         
-        // We use setDoc with merge to update the existing doc, but importantly,
-        // we're also setting the ID to be the user's auth UID now.
-        // This is a simplified approach. A more robust system might keep the original doc ID.
-        // For this prototype, we'll replace the doc with one keyed by the auth UID.
-        const userProfileData = userDoc.data();
         const finalProfile = {
-            ...userProfileData,
-            name: values.name, // Update name to what user entered on sign up
-            id: user.uid, // Ensure ID matches auth UID
+          ...existingProfileData,
+          name: values.name, // Update name to what user entered on sign up
+          id: user.uid, // Ensure ID is the auth UID
         };
 
-        const newUserDocRef = doc(firestore, 'users', user.uid);
-        await setDoc(newUserDocRef, finalProfile);
-        
-        // If original doc was auto-generated, we can delete it.
-        if(userDoc.id !== user.uid) {
-            await setDoc(userDoc.ref, { DEPRECATED: true }, { merge: true }); // Mark for cleanup or just delete
+        // Set the new document
+        batch.set(newUserDocRef, finalProfile);
+
+        // Delete the old, pre-registered document if its ID is different
+        if (userDoc.id !== user.uid) {
+          batch.delete(userDoc.ref);
         }
+        
+        await batch.commit();
 
         toast({
           title: 'Account created!',
-          description: "You've been linked to your family.",
+          description: "You've been successfully linked to your family.",
         });
 
       } else {
-        // No pre-existing profile, create a new family and user profile
+        // No pre-existing profile, this is a brand new user creating their own family.
         const familiesCollection = collection(firestore, 'families');
         const familyDocRef = await addDoc(familiesCollection, {
           name: `${values.name}'s Family`,
@@ -106,7 +105,7 @@ export function SignUpCard() {
           name: values.name,
           email: values.email,
           familyId: familyDocRef.id,
-          role: 'Admin', // First user of a family is an Admin
+          role: 'Admin' as const, // First user of a family is an Admin
           avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`,
         };
         
@@ -115,17 +114,23 @@ export function SignUpCard() {
 
         toast({
           title: 'Account created!',
-          description: "You're now being logged in.",
+          description: "A new family has been created for you.",
         });
       }
-      // Auth state listener will handle the redirect
+      // Auth state listener in layout will handle redirecting to dashboard.
 
-    } catch (error) {
-      const err = error as Error;
+    } catch (error: any) {
+      let description = 'An unknown error occurred.';
+      if (error.code === 'auth/email-already-in-use') {
+        description = 'This email is already registered. Please log in or use a different email.';
+      } else if (error.message) {
+        description = error.message;
+      }
+      
       toast({
         variant: 'destructive',
         title: 'Sign up failed.',
-        description: err.message,
+        description: description,
       });
     }
   }
