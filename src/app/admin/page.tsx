@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Landmark, TrendingDown, TrendingUp } from 'lucide-react';
 import { StatsCard } from '@/components/stats-card';
 import { OverviewChart } from '@/components/overview-chart';
@@ -17,7 +17,11 @@ import type { Family, Transaction, TransactionHead } from '@/lib/types';
 
 export default function AdminDashboardPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const firestore = useFirestore();
+  
+  const currentTab = searchParams.get('tab') || 'dashboard';
+
   const { data: families, isLoading: familiesLoading } = useCollection<Family>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'families') : null), [firestore])
   );
@@ -91,6 +95,11 @@ export default function AdminDashboardPage() {
       return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData, overviewData };
 
   }, [familyTransactions, transactionHeads]);
+  
+  const handleTabChange = (value: string) => {
+    router.push(`/admin?tab=${value}`);
+  };
+
 
   if (familiesLoading || headsLoading || (selectedFamilyId && transactionsLoading)) {
       return <div>Loading admin dashboard...</div>;
@@ -104,18 +113,16 @@ export default function AdminDashboardPage() {
   if (!families || families.length === 0) {
       return <div>No families found.</div>
   }
-  
-  const defaultTab = searchParams.get('tab') || "dashboard";
 
   return (
-    <Tabs defaultValue={defaultTab} className="space-y-4">
+    <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-4">
       <div className="flex items-center justify-between">
         <TabsList>
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="families">Families</TabsTrigger>
           <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
         </TabsList>
-        {selectedFamilyId && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
+        {selectedFamilyId && currentTab === 'dashboard' && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
       </div>
       <TabsContent value="dashboard" className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
