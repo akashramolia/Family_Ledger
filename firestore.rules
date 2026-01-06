@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Core Philosophy: This ruleset implements a family-centric security model.
+     * All data, including members and transactions, is partitioned by a top-level
+     * family ID. Access to any piece of data requires the authenticated user
+     * to be a member of the corresponding family.
+     *
+     * Data Structure:
+     * - /families/{familyId}: The root document for a family unit.
+     * - /families/{familyId}/members/{memberId}: A subcollection where each
+     *   document represents a user who belongs to the family. The document ID
+     *   ({memberId}) MUST be the user's Firebase Auth UID.
+     * - /families/{familyId}/transactions/{transactionId}: A subcollection for
+     *   all financial transactions belonging to the family.
+     * - /transactionHeads/{transactionHeadId}: A global, read-only collection
+     *   of transaction categories available to all signed-in users.
+     *
+     * Key Security Decisions:
+     * - Membership Check: A user's membership in a family is determined by the
+     *   existence of their user UID as a document ID in the `members`
+     *   subcollection (e.g., `exists(/.../families/{familyId}/members/{user.uid})`).
+     *   This is a robust and performant way to check for access rights.
+     * - No Public Family Listing: Users cannot discover other families on the
+     *   platform; they must know the `familyId` to access it, and be a member.
+     * - Admin/Creator Roles: This prototype-phase ruleset treats all family
+     *   members as equals. Any member can view/create/edit transactions.
+     *   A more advanced implementation could add a 'role' field to the member
+     *   document to distinguish between admins and regular members.
+     * - Bootstrapping: The creation of the first family member must be handled
+     *   by the client application logic, likely in a transaction immediately
+     *   after the family document itself is created.
+     *
+     * Denormalization for Authorization:
+     * - The core authorization pattern relies on a membership-lookup via the
+     *   `/families/{familyId}/members/{userId}` path. This avoids needing to
+     *   store a large array of member UIDs on the parent family document.
+     * - Transaction and FamilyMember documents contain a `familyId` field.
+     *   The rules enforce that this field matches the document's path on creation
+     *   and remains immutable on update, ensuring relational integrity.
+     */
+
+    // --------------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------------
+
+    /**
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the ownership pattern.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the requesting user is a member of the specified family.
+     * Membership is determined by the existence of a document for the user
+     * in the family's 'members' subcollection.
+     */
+    function isFamilyMember(familyId) {
+      return exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+    }
+
+    /**
+     * Validates that the incoming document data has a `familyId` that matches
+     * the `familyId` from the document path. Enforces relational integrity on create.
+     */
+    function hasCorrectFamilyId(familyId) {
+      return request.resource.data.familyId == familyId;
+    }
+
+    /**
+     * Validates that the `familyId` field is not being changed during an update.
+     * This prevents documents from being moved between families.
+     */
+    function isFamilyIdImmutable() {
+      return request.resource.data.familyId == resource.data.familyId;
+    }
+
+    // --------------------------------------------------------------------------
+    // Collection Rules
+    // --------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the root `families` collection documents.
+     * @path /families/{familyId}
+     * @allow A user (`auth.uid: 'user123'`) reads (`get`) a family doc (`/families/family_abc`) if a document exists at `/families/family_abc/members/user123`.
+     * @deny A user (`auth.uid: 'user456'`) tries to read (`get`) a family doc (`/families/family_abc`) but no document exists at `/families/family_abc/members/user456`.
+     * @principle Enforces shared access based on family membership, preventing unauthorized access and discovery of other families.
+     */
+    match /families/{familyId} {
+      allow get: if isFamilyMember(familyId);
+      allow list: if false;
+      allow create: if isSignedIn();
+      allow update: if isFamilyMember(familyId) && resource != null;
+      allow delete: if isFamilyMember(familyId) && resource != null;
+
+      /**
+       * @description Rules for the `members` subcollection within a family.
+       * @path /families/{familyId}/members/{memberId}
+       * @allow A user (`auth.uid: 'user123'`) updates their own member document (`(update) /families/family_abc/members/user123`) because they own it.
+       * @deny A user (`auth.uid: 'user123'`) tries to delete another member's document (`(delete) /families/family_abc/members/user456`).
+       * @principle A user can only manage their own membership. Existing members can view other members. New members can only be added by existing members.
+       */
+      match /members/{memberId} {
+        allow get: if isFamilyMember(familyId);
+        allow list: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
+        allow update: if isOwner(memberId) && resource != null && isFamilyIdImmutable();
+        allow delete: if isOwner(memberId) && resource != null;
+      }
+
+      /**
+       * @description Rules for the `transactions` subcollection within a family.
+       * @path /families/{familyId}/transactions/{transactionId}
+       * @allow A user (`auth.uid: 'user123'`) creates a transaction (`(create) /families/family_abc/transactions/tx_1`) because they are a member of `family_abc`.
+       * @deny A user (`auth.uid: 'user456'`) tries to list transactions (`(list) /families/family_abc/transactions`) but is not a member of `family_abc`.
+       * @principle Restricts all data access to members of the parent family, ensuring financial data privacy.
+       */
+      match /transactions/{transactionId} {
+        allow get: if isFamilyMember(familyId);
+        allow list: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
+        allow update: if isFamilyMember(familyId) && resource != null && isFamilyIdImmutable();
+        allow delete: if isFamilyMember(familyId) && resource != null;
+      }
+    }
+
+    /**
+     * @description Rules for global transaction categories (heads).
+     * @path /transactionHeads/{transactionHeadId}
+     * @allow Any signed-in user reads a transaction head (`(get) /transactionHeads/salary`).
+     * @deny Any user, signed-in or not, tries to create, update, or delete a transaction head.
+     * @principle Provides public, read-only access to configuration data for all authenticated users.
+     */
+    match /transactionHeads/{transactionHeadId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
