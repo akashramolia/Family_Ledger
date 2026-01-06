@@ -37,8 +37,8 @@ service cloud.firestore {
     match /users/{userId} {
       // An admin can create users. A newly signing up user can create their own profile.
       allow create: if (isSignedIn() && isOwner(userId)) || isAdmin();
-      // Any signed-in user can read any profile (needed for member lists).
-      allow read: if isSignedIn();
+      // Any signed-in user can read any profile (needed for member lists). An owner can read their own profile.
+      allow read: if isSignedIn() && (isOwner(userId) || isAdmin());
       // Users can only update their own profile. Admins can update any profile.
       allow update: if isOwner(userId) || isAdmin();
       // Admins can delete users.
