@@ -52,12 +52,12 @@ service cloud.firestore {
       allow list: if isSignedIn() && isAdmin();
       allow get: if isSignedIn() && isFamilyMember(familyId);
       // Only admins of the family can update/delete it.
-      allow update, delete: if isSignedIn() && isFamilyMember(familyId) && isAdmin();
+      allow update, delete: if isSignedIn() && isAdmin();
       
       // Rules for the 'transactions' subcollection
       match /transactions/{transactionId} {
-        // Family members can manage transactions within their own family.
-        allow read, write: if isSignedIn() && isFamilyMember(familyId);
+        // Family members can manage transactions within their own family. Admins can manage any.
+        allow read, write: if isSignedIn() && (isFamilyMember(familyId) || isAdmin());
       }
     }
     
