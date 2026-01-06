@@ -54,7 +54,6 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
-  // The key is used to force a refetch of the collection data
   const [familyQueryKey, setFamilyQueryKey] = useState(0);
 
   const familiesQuery = useMemoFirebase(
@@ -91,8 +90,6 @@ export function FamilyManagement() {
   const handleDeleteFamily = async (familyId: string) => {
     if (!firestore) return;
     try {
-      // Note: This does not delete subcollections like members and transactions.
-      // A more robust solution would use a Cloud Function.
       const docRef = doc(firestore, 'families', familyId);
       await deleteDoc(docRef);
       toast({
