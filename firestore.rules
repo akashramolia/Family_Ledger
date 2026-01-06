@@ -24,8 +24,8 @@ service cloud.firestore {
 
     // Rules for the 'users' collection.
     match /users/{userId} {
-      // Allow creating a profile only if the user is creating their own.
-      allow create: if isSignedIn() && isOwner(userId);
+      // Allow creating a profile only if the user is creating their own. Admins can create any.
+      allow create: if isSignedIn() && (isOwner(userId) || isAdmin());
       
       // Allow reading a profile if the user is reading their own, or if they are an admin.
       allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
@@ -45,16 +45,19 @@ service cloud.firestore {
       // Any signed-in user can create a family (e.g., during initial sign-up).
       allow create: if isSignedIn();
 
-      // Users can get their own family document. Admins can list all families.
+      // A user can get their own family document.
       allow get: if isSignedIn() && getMyProfile().familyId == familyId;
-      allow list: if isSignedIn() && isAdmin();
+
+      // A user can list documents in subcollections (like transactions) if they are a member of the family. Admins can list any.
+      allow list: if isSignedIn() && (getMyProfile().familyId == familyId || isAdmin());
 
       // Only admins can update or delete a family document.
       allow update, delete: if isSignedIn() && isAdmin();
       
       // Rules for the 'transactions' subcollection.
       match /transactions/{transactionId} {
-        // Allow read and write access to transactions if the user belongs to the family.
+        // Read and write access is now implicitly handled by the parent 'list' rule.
+        // We can be more explicit here for clarity and direct document access (get, update, delete).
         allow read, write: if isSignedIn() && getMyProfile().familyId == familyId;
       }
     }
