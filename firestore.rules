@@ -112,8 +112,8 @@ service cloud.firestore {
        * @principle A user can only manage their own membership. Existing members can view other members. New members can only be added by existing members.
        */
       match /members/{memberId} {
-        allow get: if isFamilyMember(familyId);
-        allow list: if isFamilyMember(familyId);
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
         allow create: if isFamilyMember(familyId) && hasCorrectFamilyId(familyId);
         allow update: if isOwner(memberId) && resource != null && isFamilyIdImmutable();
         allow delete: if isOwner(memberId) && resource != null;
