@@ -1,0 +1,115 @@
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { transactions, users, transactionHeads } from '@/lib/data';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { formatCurrency, formatDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import type { Transaction } from '@/lib/types';
+
+type RecentTransactionsProps = {
+  familyId: string;
+  limit?: number;
+};
+
+export function RecentTransactions({ familyId, limit = 5 }: RecentTransactionsProps) {
+  const familyTransactions = transactions
+    .filter((tx) => tx.familyId === familyId)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, limit);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Recent Transactions</CardTitle>
+        <CardDescription>
+          A log of the most recent financial activities in your family.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Member</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Head</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="hidden md:table-cell">Date</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {familyTransactions.map((tx) => {
+              const user = users.find((u) => u.id === tx.userId);
+              const head = transactionHeads.find((h) => h.id === tx.transactionHeadId);
+              const avatar = PlaceHolderImages.find((img) => img.id === user?.avatarId);
+              if (!user || !head) return null;
+
+              const userInitials = user.name
+                .split(' ')
+                .map((n) => n[0])
+                .join('');
+
+              return (
+                <TableRow key={tx.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9">
+                        {avatar && (
+                           <AvatarImage src={avatar.imageUrl} alt={user.name} data-ai-hint={avatar.imageHint} />
+                        )}
+                        <AvatarFallback>{userInitials}</AvatarFallback>
+                      </Avatar>
+                      <div className="font-medium">{user.name}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                     <Badge 
+                        variant="outline"
+                        className={cn(
+                            head.type === 'Income' && 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800',
+                            head.type === 'Expense' && 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800',
+                            head.type === 'Investment' && 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
+                        )}
+                    >
+                        {head.type}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {head.name}
+                  </TableCell>
+                  <TableCell className={cn(
+                    "text-right font-medium",
+                    head.type === 'Income' && 'text-green-600',
+                    head.type === 'Expense' && 'text-red-600'
+                    )}>
+                    {head.type === 'Expense' ? '-' : ''}
+                    {formatCurrency(tx.amount)}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{formatDate(tx.date)}</TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}

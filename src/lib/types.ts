@@ -1,0 +1,34 @@
+export type TransactionType = "Income" | "Expense" | "Investment";
+export type TransactionMode = "Cash" | "Bank";
+export type UserRole = "Admin" | "Member";
+
+export interface Family {
+  id: string;
+  name: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  familyId: string;
+  avatarId: string;
+}
+
+export interface TransactionHead {
+  id: string;
+  name: string;
+  type: TransactionType;
+}
+
+export interface Transaction {
+  id: string;
+  userId: string;
+  familyId: string;
+  transactionHeadId: string;
+  amount: number;
+  date: string; // ISO string
+  mode: TransactionMode;
+  notes?: string;
+}
