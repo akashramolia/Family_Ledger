@@ -47,7 +47,7 @@ export default function DashboardPage() {
   );
 
   const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData } = useMemo(() => {
-    if (!familyTransactions || !transactionHeads) {
+    if (!familyTransactions || !transactionHeads || !currentFamilyId) {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
     }
     
@@ -83,7 +83,7 @@ export default function DashboardPage() {
       .filter(d => d.amount > 0);
 
     return { totalIncome, totalExpense, totalInvestment, expenseBreakdownData };
-  }, [familyTransactions, transactionHeads, selectedMemberId]);
+  }, [familyTransactions, transactionHeads, selectedMemberId, currentFamilyId]);
 
   // Dummy data for chart - replace with real aggregated data later
   const overviewData = [
@@ -96,13 +96,17 @@ export default function DashboardPage() {
     { month: 'Jul', income: totalIncome, expense: totalExpense },
   ];
 
-  if (isUserLoading || isTransactionsLoading || isHeadsLoading || isMembersLoading) {
+  if (isUserLoading || (user && !currentFamilyId)) { // Added a check here for currentFamilyId
     return <div>Loading...</div>; // Or a proper skeleton loader
   }
   
   if (!userProfile) {
+    // This case might be hit if a user is authenticated but has no profile document.
+    // You might want to redirect to a profile creation page or show a specific message.
     return <div>Loading user profile...</div>;
   }
+  
+  const membersForSelector = familyMembers ?? (userProfile ? [userProfile] : []);
 
   return (
     <div className="space-y-6">
@@ -126,7 +130,7 @@ export default function DashboardPage() {
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="all">All Members</SelectItem>
-                {familyMembers?.map(member => (
+                {membersForSelector.map(member => (
                     <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>
                 ))}
             </SelectContent>
