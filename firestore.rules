@@ -17,13 +17,14 @@ service cloud.firestore {
     }
     
     function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      // Check if the user document exists and the role is 'Admin'
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
     
     // USERS
     match /users/{userId} {
       allow read: if isAdmin() || isUser(userId);
-      allow write: if isUser(userId);
+      allow write: if isUser(userId) || isAdmin();
     }
     
     // FAMILIES
@@ -40,8 +41,11 @@ service cloud.firestore {
     
     // TRANSACTIONS
     match /transactions/{transactionId} {
+      // A user can query for transactions if they are an admin OR their query is filtered by their familyId
       allow list: if isAdmin() || (isSignedIn() && request.query.familyId == userFamilyId());
-      allow get: if isAdmin() || (isSignedIn() && get(resource.data.familyId_as_path).data.id == userFamilyId());
+      // A user can get a specific transaction if they are an admin OR the transaction's familyId matches theirs
+      allow get: if isAdmin() || (isSignedIn() && get(path(transactionId)).data.familyId == userFamilyId());
+      // A user can write a transaction if they are an admin OR they are writing it into their own family
       allow write: if isAdmin() || (isSignedIn() && request.resource.data.familyId == userFamilyId());
     }
   }

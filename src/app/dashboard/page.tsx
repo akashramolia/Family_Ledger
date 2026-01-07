@@ -20,6 +20,8 @@ export default function DashboardPage() {
 
   const currentFamilyId = userProfile?.familyId;
 
+  console.log('DashboardPage - currentFamilyId:', currentFamilyId);
+
   const [selectedMemberId, setSelectedMemberId] = useState<string>('all');
 
   const familyMembersQuery = useMemoFirebase(() => {
@@ -31,11 +33,10 @@ export default function DashboardPage() {
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    
     return query(
       collection(firestore, 'transactions'),
-      where('date', '>=', startOfMonth)
+      where('familyId', '==', currentFamilyId)
     );
   }, [firestore, currentFamilyId]);
 

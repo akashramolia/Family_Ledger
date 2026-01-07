@@ -38,6 +38,8 @@ type RecentTransactionsProps = {
 export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: RecentTransactionsProps) {
   const firestore = useFirestore();
 
+  console.log('RecentTransactions - familyId prop:', familyId);
+
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !familyId) return null; // Guard against null familyId
     

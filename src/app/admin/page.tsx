@@ -29,6 +29,8 @@ export default function AdminDashboardPage() {
   
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
 
+  console.log('AdminDashboardPage - selectedFamilyId:', selectedFamilyId);
+
   // Set default selected family when families load
   useEffect(() => {
     if (families && families.length > 0 && !selectedFamilyId) {
