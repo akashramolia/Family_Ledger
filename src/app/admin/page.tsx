@@ -44,7 +44,7 @@ export default function AdminDashboardPage() {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     return query(
       collection(firestore, 'transactions'),
-      where('familyId', '==', selectedFamilyId),
+      // where('familyId', '==', selectedFamilyId),
       where('date', '>=', startOfMonth.toISOString())
     );
   }, [firestore, selectedFamilyId]);
