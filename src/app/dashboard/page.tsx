@@ -106,7 +106,7 @@ export default function DashboardPage() {
     return <div>Loading user profile...</div>;
   }
   
-  const membersForSelector = familyMembers ?? (userProfile ? [userProfile] : []);
+  const membersForSelector = familyMembers ?? [];
 
   return (
     <div className="space-y-6">
