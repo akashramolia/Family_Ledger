@@ -14,23 +14,24 @@ service cloud.firestore {
     }
 
     function userFamilyId() {
+      // This function gets the familyId from the requesting user's own profile document.
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.familyId;
     }
     
     function isAdmin() {
       return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
-
+    
     // Rules for collections
     match /users/{userId} {
-      // Admins can read any profile, users can read their own.
-      allow read: if isAdmin() || isOwner(userId);
-      // Users can only write to their own profile.
-      allow write: if isOwner(userId);
+      // Allow read if user is admin, owner, or in the same family.
+      allow read: if isAdmin() || isOwner(userId) || get(/databases/$(database)/documents/users/$(userId)).data.familyId == userFamilyId();
+      // Users can only write to their own profile (or if they are an admin).
+      allow write: if isAdmin() || isOwner(userId);
     }
 
     match /families/{familyId} {
-      // Any signed-in user can read family data (needed for user profiles etc.)
+      // Any signed-in user can read family data.
       allow read: if isSignedIn();
       // Only Admins can create or modify families.
       allow write: if isAdmin();
@@ -46,7 +47,7 @@ service cloud.firestore {
     match /transactions/{transactionId} {
       // An Admin can list any transactions.
       // A regular user can only list transactions if they filter their query by their own familyId.
-      allow list: if isAdmin() || (isSignedIn() && request.query.familyId == userFamilyId());
+      allow list: if isAdmin() || (isSignedIn() && request.query.where.find(p => p[0] == "familyId" && p[2] == userFamilyId()));
       
       // An Admin can get any single transaction.
       // A regular user can only get a transaction if it belongs to their family.
