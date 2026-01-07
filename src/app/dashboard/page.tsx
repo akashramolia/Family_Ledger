@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Landmark, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { StatsCard } from '@/components/stats-card';
 import { OverviewChart } from '@/components/overview-chart';
@@ -33,12 +33,9 @@ export default function DashboardPage() {
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     return query(
       collection(firestore, 'transactions'),
-      where('familyId', '==', currentFamilyId),
-      where('date', '>=', startOfMonth.toISOString())
+      where('familyId', '==', currentFamilyId)
     );
   }, [firestore, currentFamilyId]);
 
@@ -47,15 +44,21 @@ export default function DashboardPage() {
   const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(
     useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
   );
-  
+
   const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData } = useMemo(() => {
     if (!familyTransactions || !transactionHeads) {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
     }
+    
+    // Filter for current month
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+    const monthlyTransactions = familyTransactions.filter(tx => tx.date >= startOfMonth);
 
     const filteredTransactions = selectedMemberId === 'all'
-      ? familyTransactions
-      : familyTransactions.filter(tx => tx.userId === selectedMemberId);
+      ? monthlyTransactions
+      : monthlyTransactions.filter(tx => tx.userId === selectedMemberId);
 
     const totalIncome = filteredTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
@@ -156,7 +159,7 @@ export default function DashboardPage() {
         </div>
       </div>
       <div>
-        {currentFamilyId && <RecentTransactions familyId={currentFamilyId} memberId={selectedMemberId} />}
+        {currentFamilyId && <RecentTransactions familyId={currentFamilyId} memberId={selectedMemberId} limit={5}/>}
       </div>
     </div>
   );
