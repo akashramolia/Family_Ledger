@@ -40,12 +40,9 @@ export default function AdminDashboardPage() {
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !selectedFamilyId) return null; // Guard against null familyId
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     return query(
       collection(firestore, 'transactions'),
-      // where('familyId', '==', selectedFamilyId),
-      where('date', '>=', startOfMonth.toISOString())
+      where('familyId', '==', selectedFamilyId)
     );
   }, [firestore, selectedFamilyId]);
 
