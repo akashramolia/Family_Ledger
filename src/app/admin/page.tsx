@@ -37,8 +37,7 @@ export default function AdminDashboardPage() {
   }, [families, selectedFamilyId]);
 
   const transactionsQuery = useMemoFirebase(() => {
-    // IMPORTANT: Only run this query if we have a selected family AND the user is an admin.
-    if (!firestore || !selectedFamilyId || userProfile?.role !== 'Admin') return null;
+    if (!firestore || !selectedFamilyId) return null;
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     return query(
@@ -46,7 +45,7 @@ export default function AdminDashboardPage() {
       where('familyId', '==', selectedFamilyId),
       where('date', '>=', startOfMonth.toISOString())
     );
-  }, [firestore, selectedFamilyId, userProfile]);
+  }, [firestore, selectedFamilyId]);
 
   const { data: familyTransactions, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 

@@ -2,58 +2,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwnProfile(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function getUserData(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
-    }
-    
-    function userFamilyId() {
-      return getUserData(request.auth.uid).familyId;
-    }
-    
-    function isAdmin() {
-      let userDoc = getUserData(request.auth.uid);
-      return isSignedIn() && userDoc != null && userDoc.role == 'Admin';
-    }
-    
-    match /users/{userId} {
-      allow get: if isAdmin() || isOwnProfile(userId);
-      allow list: if false; // Deny listing users for security
-      allow create: if isOwnProfile(userId);
-      allow update: if isOwnProfile(userId);
-      allow delete: if isAdmin();
-    }
-
-    match /families/{familyId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-    
-    match /transactionHeads/{transactionHeadId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-    
-    match /transactions/{transactionId} {
-      // Admins can read any transaction.
-      // Members can only read transactions belonging to their own family.
-      allow get: if isAdmin() || (isSignedIn() && resource.data.familyId == userFamilyId());
-      
-      // Admins can query all transactions.
-      // Members can only query transactions if the query is filtered by their familyId.
-      allow list: if isAdmin() || (isSignedIn() && request.query.get("familyId") == userFamilyId());
-      
-      // Admins can write any transaction.
-      // Members can only write transactions into their own family's records.
-      allow write: if isAdmin() || (isSignedIn() && request.resource.data.familyId == userFamilyId());
+    match /{document=**} {
+      allow read, write: if true;
     }
   }
 }

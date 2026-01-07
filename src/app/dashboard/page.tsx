@@ -22,20 +22,21 @@ export default function DashboardPage() {
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>('all');
 
-  // This query was causing permission errors because a user can only read their own profile, not list others.
-  // We will derive the list from the currently logged in user.
-  const familyMembers = useMemo(() => {
-    if (!userProfile) return [];
-    return [userProfile];
-  }, [userProfile]);
-  const isMembersLoading = isUserLoading;
+  const familyMembersQuery = useMemoFirebase(() => {
+    if (!firestore || !currentFamilyId) return null;
+    return query(collection(firestore, 'users'), where('familyId', '==', currentFamilyId));
+  }, [firestore, currentFamilyId]);
 
+  const { data: familyMembers, isLoading: isMembersLoading } = useCollection<UserProfile>(familyMembersQuery);
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!firestore || !currentFamilyId) return null;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     return query(
       collection(firestore, 'transactions'),
-      where('familyId', '==', currentFamilyId)
+      where('familyId', '==', currentFamilyId),
+      where('date', '>=', startOfMonth)
     );
   }, [firestore, currentFamilyId]);
 
@@ -50,15 +51,10 @@ export default function DashboardPage() {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
     }
     
-    // Filter for current month
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-
-    const monthlyTransactions = familyTransactions.filter(tx => tx.date >= startOfMonth);
-
+    // The query now handles filtering for the current month.
     const filteredTransactions = selectedMemberId === 'all'
-      ? monthlyTransactions
-      : monthlyTransactions.filter(tx => tx.userId === selectedMemberId);
+      ? familyTransactions
+      : familyTransactions.filter(tx => tx.userId === selectedMemberId);
 
     const totalIncome = filteredTransactions
       .filter((tx) => transactionHeads.find(h => h.id === tx.transactionHeadId)?.type === 'Income')
@@ -157,7 +153,7 @@ export default function DashboardPage() {
             description="Spending by category this month."
             />
         </div>
-      </div>
+       </div> 
       <div>
         {currentFamilyId && <RecentTransactions familyId={currentFamilyId} memberId={selectedMemberId} limit={5}/>}
       </div>
