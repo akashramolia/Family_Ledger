@@ -35,7 +35,6 @@ export default function DashboardPage() {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     return query(
       collection(firestore, 'transactions'),
-      where('familyId', '==', currentFamilyId),
       where('date', '>=', startOfMonth)
     );
   }, [firestore, currentFamilyId]);
@@ -96,8 +95,8 @@ export default function DashboardPage() {
     { month: 'Jul', income: totalIncome, expense: totalExpense },
   ];
 
-  if (isUserLoading || (user && !currentFamilyId)) { // Added a check here for currentFamilyId
-    return <div>Loading...</div>; // Or a proper skeleton loader
+  if (isUserLoading) { 
+    return <div>Loading...</div>;
   }
   
   if (!userProfile) {
