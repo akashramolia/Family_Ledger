@@ -46,13 +46,14 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
     let baseQuery = query(
       collection(firestore, 'transactions'),
       where('familyId', '==', familyId)
-      // orderBy('date', 'desc') // This requires a composite index
     );
 
     if (memberId !== 'all') {
       baseQuery = query(baseQuery, where('userId', '==', memberId));
     }
     
+    // We remove the orderBy here to avoid needing a composite index.
+    // We will sort the data manually after fetching.
     return query(baseQuery, firestoreLimit(limit));
 
   }, [firestore, familyId, memberId, limit]);

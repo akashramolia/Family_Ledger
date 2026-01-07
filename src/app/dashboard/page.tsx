@@ -18,9 +18,6 @@ export default function DashboardPage() {
   const { user, userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  // LOGGING: Check the userProfile object at runtime
-  console.log('Dashboard userProfile:', userProfile);
-
   const currentFamilyId = userProfile?.familyId;
 
   console.log('DashboardPage - currentFamilyId:', currentFamilyId);
