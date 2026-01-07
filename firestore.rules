@@ -38,7 +38,7 @@ service cloud.firestore {
     }
 
     match /transactions/{transactionId} {
-      allow read: if isAdmin() || (isSignedIn() && request.query.familyId == userFamilyId());
+      allow list: if isAdmin() || (isSignedIn() && request.query.familyId == userFamilyId());
       allow get: if isAdmin() || (isSignedIn() && get(path).data.familyId == userFamilyId());
       allow write: if isAdmin() || (isSignedIn() && request.resource.data.familyId == userFamilyId());
     }

@@ -46,7 +46,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
     let baseQuery = query(
       collection(firestore, 'transactions'),
       where('familyId', '==', familyId)
-      // orderBy('date', 'desc') // Temporarily removed to avoid needing a composite index
+      // orderBy('date', 'desc') // This requires a composite index
     );
 
     if (memberId !== 'all') {
@@ -87,6 +87,10 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
 
   const usersById = users?.reduce((acc, u) => ({ ...acc, [u.id]: u }), {} as Record<string, UserProfile>);
 
+  // Manually sort transactions by date since we removed the orderBy from the query.
+  const sortedTransactions = familyTransactions?.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+
   return (
     <Card>
       <CardHeader>
@@ -107,7 +111,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
             </TableRow>
           </TableHeader>
           <TableBody>
-            {familyTransactions?.map((tx) => {
+            {sortedTransactions?.map((tx) => {
               const user = usersById ? usersById[tx.userId] : undefined;
               const head = transactionHeads?.find((h) => h.id === tx.transactionHeadId);
               const avatar = PlaceHolderImages.find((img) => img.id === user?.avatarId);
@@ -158,7 +162,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
                 </TableRow>
               );
             })}
-             {familyTransactions?.length === 0 && (
+             {sortedTransactions?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-muted-foreground">
                   No transactions to display.
