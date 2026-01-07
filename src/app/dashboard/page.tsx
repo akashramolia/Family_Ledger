@@ -18,6 +18,9 @@ export default function DashboardPage() {
   const { user, userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
 
+  // LOGGING: Check the userProfile object at runtime
+  console.log('Dashboard userProfile:', userProfile);
+
   const currentFamilyId = userProfile?.familyId;
 
   console.log('DashboardPage - currentFamilyId:', currentFamilyId);
@@ -51,7 +54,6 @@ export default function DashboardPage() {
       return { totalIncome: 0, totalExpense: 0, totalInvestment: 0, expenseBreakdownData: [] };
     }
     
-    // The query now handles filtering for the current month.
     const filteredTransactions = selectedMemberId === 'all'
       ? familyTransactions
       : familyTransactions.filter(tx => tx.userId === selectedMemberId);
@@ -101,9 +103,7 @@ export default function DashboardPage() {
   }
   
   if (!userProfile) {
-    // This case might be hit if a user is authenticated but has no profile document.
-    // You might want to redirect to a profile creation page or show a specific message.
-    return <div>Loading user profile...</div>;
+    return <div>Loading user profile... If this persists, the user may not have a profile document.</div>;
   }
   
   const membersForSelector = familyMembers ?? [];
