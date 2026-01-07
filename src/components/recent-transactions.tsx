@@ -30,8 +30,8 @@ import { collection, query, orderBy, limit as firestoreLimit, where } from 'fire
 
 
 type RecentTransactionsProps = {
-  familyId: string;
-  memberId?: string; // Optional memberId for filtering
+  familyId: string | null; // Allow null
+  memberId?: string;
   limit?: number;
 };
 
@@ -39,7 +39,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
   const firestore = useFirestore();
 
   const transactionsQuery = useMemoFirebase(() => {
-    if (!firestore || !familyId) return null;
+    if (!firestore || !familyId) return null; // Guard against null familyId
     
     let baseQuery = query(
       collection(firestore, 'transactions'),
