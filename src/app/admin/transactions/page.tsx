@@ -15,7 +15,7 @@ import { collection, query, where } from 'firebase/firestore';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { X } from 'lucide-react';
-import { startOfMonth, endOfMonth } from 'date-fns';
+import { startOfMonth, endOfMonth, format } from 'date-fns';
 
 export default function AdminTransactionsPage() {
   const { userProfile, isUserLoading } = useUser(); // To ensure admin access
@@ -32,8 +32,8 @@ export default function AdminTransactionsPage() {
   // Set default dates on client-side mount to avoid hydration mismatch
   useEffect(() => {
     const today = new Date();
-    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
-    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
+    setStartDate(format(startOfMonth(today), 'yyyy-MM-dd'));
+    setEndDate(format(endOfMonth(today), 'yyyy-MM-dd'));
   }, []); // Empty dependency array ensures this runs once on mount
 
 
@@ -99,8 +99,8 @@ export default function AdminTransactionsPage() {
 
   const resetFilters = () => {
     const today = new Date();
-    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
-    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
+    setStartDate(format(startOfMonth(today), 'yyyy-MM-dd'));
+    setEndDate(format(endOfMonth(today), 'yyyy-MM-dd'));
     setSelectedFamilyId('all');
     setSelectedMemberId('all');
     setSelectedHeadId('all');
