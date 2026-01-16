@@ -6,7 +6,6 @@ import { StatsCard } from '@/components/stats-card';
 import { OverviewChart } from '@/components/overview-chart';
 import { BreakdownChart } from '@/components/breakdown-chart';
 import { RecentTransactions } from '@/components/recent-transactions';
-import { AddTransactionDialog } from '@/components/add-transaction-dialog';
 import { AIInsightsDialog } from '@/components/ai-insights-dialog';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import type { Transaction, TransactionHead, UserProfile } from '@/lib/types';
@@ -113,7 +112,6 @@ export default function DashboardPage() {
         </h2>
         <div className="flex items-center gap-2">
           {user && currentFamilyId && <AIInsightsDialog userId={selectedMemberId === 'all' ? user.uid : selectedMemberId} familyId={currentFamilyId} />}
-          {user && currentFamilyId && <AddTransactionDialog familyId={currentFamilyId} userId={user.uid} />}
         </div>
       </div>
       <div className="grid w-full max-w-sm items-center gap-1.5">

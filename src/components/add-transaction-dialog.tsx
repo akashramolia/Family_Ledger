@@ -9,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,17 +22,17 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useCollection, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { collection, addDoc } from 'firebase/firestore';
-import { PlusCircle } from 'lucide-react';
 import type { TransactionHead } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
 type AddTransactionDialogProps = {
   familyId: string;
   userId: string;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }
 
-export function AddTransactionDialog({ familyId, userId }: AddTransactionDialogProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function AddTransactionDialog({ familyId, userId, isOpen, onOpenChange }: AddTransactionDialogProps) {
   const [transactionHeadId, setTransactionHeadId] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -76,7 +75,7 @@ export function AddTransactionDialog({ familyId, userId }: AddTransactionDialogP
         description: "Your new transaction has been saved.",
       });
 
-      setIsOpen(false);
+      onOpenChange(false);
       // Reset form
       setTransactionHeadId('');
       setAmount('');
@@ -88,12 +87,7 @@ export function AddTransactionDialog({ familyId, userId }: AddTransactionDialogP
 
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
-        </Button>
-      </DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Add New Transaction</DialogTitle>

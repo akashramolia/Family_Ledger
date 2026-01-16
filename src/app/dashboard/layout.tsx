@@ -15,8 +15,9 @@ import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
 import { LayoutDashboard, PlusCircle, Sparkles, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AddTransactionDialog } from '@/components/add-transaction-dialog';
 
 export default function DashboardLayout({
   children,
@@ -25,6 +26,7 @@ export default function DashboardLayout({
 }) {
   const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
+  const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -56,11 +58,9 @@ export default function DashboardLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Add Transaction">
-                <Link href="#">
-                  <PlusCircle />
-                  <span>Add Transaction</span>
-                </Link>
+              <SidebarMenuButton tooltip="Add Transaction" onClick={() => setIsAddTransactionOpen(true)}>
+                <PlusCircle />
+                <span>Add Transaction</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -86,6 +86,14 @@ export default function DashboardLayout({
         <DashboardHeader user={userProfile} title="Dashboard" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
       </SidebarInset>
+       {user && userProfile && (
+        <AddTransactionDialog 
+          isOpen={isAddTransactionOpen} 
+          onOpenChange={setIsAddTransactionOpen} 
+          familyId={userProfile.familyId} 
+          userId={user.uid} 
+        />
+      )}
     </SidebarProvider>
   );
 }
