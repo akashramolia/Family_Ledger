@@ -13,7 +13,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, Users, FileText, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Settings, Home } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -60,6 +60,14 @@ export default function AdminLayout({
                 <Link href="/admin">
                   <LayoutDashboard />
                   <span>Dashboard</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Member Dashboard">
+                <Link href="/dashboard">
+                  <Home />
+                  <span>Member Dashboard</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

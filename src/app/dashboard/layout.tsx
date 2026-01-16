@@ -13,7 +13,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, PlusCircle, Sparkles, ArrowRightLeft } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Sparkles, ArrowRightLeft, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -79,6 +79,16 @@ export default function DashboardLayout({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            {userProfile && userProfile.role === 'Admin' && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Admin Dashboard">
+                  <Link href="/admin">
+                    <Shield />
+                    <span>Admin Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
