@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,7 +33,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
@@ -48,7 +47,9 @@ import { MemberManagementDialog } from './member-management-dialog';
 export function FamilyManagement() {
   const [isFamilyDialogOpen, setIsFamilyDialogOpen] = useState(false);
   const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedFamily, setSelectedFamily] = useState<Family | null>(null);
+  const [familyToDelete, setFamilyToDelete] = useState<Family | null>(null);
   
   const firestore = useFirestore();
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
@@ -72,14 +73,6 @@ export function FamilyManagement() {
     setQueryKey(prev => prev + 1);
   }, []);
 
-  // When both dialogs are closed, ensure the selectedFamily state is cleared.
-  // This prevents re-renders with stale data.
-  useEffect(() => {
-    if (!isFamilyDialogOpen && !isMemberDialogOpen) {
-      setSelectedFamily(null);
-    }
-  }, [isFamilyDialogOpen, isMemberDialogOpen]);
-
   const handleFamilyDialogOpen = (family: Family | null) => {
     setSelectedFamily(family);
     setIsFamilyDialogOpen(true);
@@ -90,10 +83,15 @@ export function FamilyManagement() {
     setIsMemberDialogOpen(true);
   }
 
-  const handleDeleteFamily = async (familyId: string) => {
-    if (!firestore) return;
+  const handleDeleteDialogOpen = (family: Family) => {
+    setFamilyToDelete(family);
+    setIsDeleteDialogOpen(true);
+  }
+
+  const handleDeleteFamily = async () => {
+    if (!firestore || !familyToDelete) return;
     try {
-      const docRef = doc(firestore, 'families', familyId);
+      const docRef = doc(firestore, 'families', familyToDelete.id);
       await deleteDoc(docRef);
       toast({
         title: "Family deleted",
@@ -106,6 +104,9 @@ export function FamilyManagement() {
         title: "An error occurred.",
         description: (error as Error).message || "Could not delete the family.",
       });
+    } finally {
+        setIsDeleteDialogOpen(false);
+        setFamilyToDelete(null);
     }
   }
 
@@ -168,38 +169,22 @@ export function FamilyManagement() {
                       {family.createdAt ? formatDate(family.createdAt) : 'N/A'}
                     </TableCell>
                     <TableCell>
-                      <AlertDialog>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive">
-                                Delete Family
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the family. Associated users and transactions will not be deleted.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteFamily(family.id)}>Continue</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDeleteDialogOpen(family)} className="text-destructive">
+                            Delete Family
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 );
@@ -226,6 +211,21 @@ export function FamilyManagement() {
           onDataChange={refreshData}
         />
       )}
+      
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the family. Associated users and transactions will not be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteFamily}>Continue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
