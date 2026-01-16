@@ -23,6 +23,7 @@ service cloud.firestore {
 
     function userFamilyId() {
       // This function gets the familyId from the requesting user's own profile document.
+      // It should only be called after userExists() is confirmed true.
       return userDoc().data.familyId;
     }
     
@@ -33,9 +34,14 @@ service cloud.firestore {
     
     // Rules for collections
     match /users/{userId} {
-      // Allow read if user is admin, owner, or in the same family.
-      allow read: if isAdmin() || isOwner(userId) || (userExists() && get(/databases/$(database)/documents/users/$(userId)).data.familyId == userFamilyId());
-      // Users can only write to their own profile (or if they are an admin).
+      // GET: Allow reading a single user document if admin, owner, or in the same family.
+      // This uses get(path) to refer to the document being requested, breaking the recursive loop.
+      allow get: if isAdmin() || isOwner(userId) || (userExists() && get(path).data.familyId == userFamilyId());
+
+      // LIST: Allow querying the users collection only if filtering by the user's own familyId.
+      allow list: if isAdmin() || (userExists() && request.query.familyId == userFamilyId());
+
+      // WRITE: Users can only write to their own profile (or if they are an admin).
       allow write: if isAdmin() || isOwner(userId);
     }
 
@@ -49,8 +55,6 @@ service cloud.firestore {
     match /transactionHeads/{headId} {
       // Any signed-in user can read transaction categories.
       allow read: if isSignedIn();
-      // Only Admins can create or modify transaction categories.
-      allow write: if isAdmin();
     }
 
     match /transactions/{transactionId} {
