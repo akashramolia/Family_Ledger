@@ -101,7 +101,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
               <TableHead>Member</TableHead>
