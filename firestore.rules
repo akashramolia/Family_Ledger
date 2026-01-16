@@ -33,12 +33,9 @@ service cloud.firestore {
     
     // Rules for collections
     match /users/{userId} {
-      // GET: Allow reading a single user document if admin, owner, or in the same family.
-      allow get: if (userExists() && isAdmin()) || isOwner(userId) || 
-                  (userExists() && get(path).data.familyId == userFamilyId());
-
-      // LIST: Allow querying the users collection only if filtering by the user's own familyId.
-      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.where.familyId == userFamilyId());
+      // Any signed-in user can read user data.
+      // THIS IS A TEMPORARY, INSECURE RULE FOR DEBUGGING
+      allow read: if isSignedIn();
 
       // WRITE: Users can only write to their own profile (or if they are an admin).
       allow write: if (userExists() && isAdmin()) || isOwner(userId);
