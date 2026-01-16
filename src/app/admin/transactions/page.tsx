@@ -21,17 +21,21 @@ export default function AdminTransactionsPage() {
   const { userProfile, isUserLoading } = useUser(); // To ensure admin access
   const firestore = useFirestore();
 
-  const today = new Date();
-  const start = startOfMonth(today).toISOString().substring(0, 10);
-  const end = endOfMonth(today).toISOString().substring(0, 10);
-
   // Filter States
-  const [startDate, setStartDate] = useState<string | undefined>(start);
-  const [endDate, setEndDate] = useState<string | undefined>(end);
+  const [startDate, setStartDate] = useState<string | undefined>();
+  const [endDate, setEndDate] = useState<string | undefined>();
   const [selectedFamilyId, setSelectedFamilyId] = useState('all');
   const [selectedMemberId, setSelectedMemberId] = useState('all');
   const [selectedHeadId, setSelectedHeadId] = useState('all');
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all');
+
+  // Set default dates on client-side mount to avoid hydration mismatch
+  useEffect(() => {
+    const today = new Date();
+    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
+    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
+  }, []); // Empty dependency array ensures this runs once on mount
+
 
   // Data Fetching
   const { data: families, isLoading: isFamiliesLoading } = useCollection<Family>(
@@ -94,8 +98,9 @@ export default function AdminTransactionsPage() {
   }, [filteredTransactions]);
 
   const resetFilters = () => {
-    setStartDate(start);
-    setEndDate(end);
+    const today = new Date();
+    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
+    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
     setSelectedFamilyId('all');
     setSelectedMemberId('all');
     setSelectedHeadId('all');

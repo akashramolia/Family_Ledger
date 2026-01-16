@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,16 +21,19 @@ export default function TransactionsPage() {
   const { userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  const today = new Date();
-  const start = startOfMonth(today).toISOString().substring(0, 10);
-  const end = endOfMonth(today).toISOString().substring(0, 10);
-
   // Filter States
-  const [startDate, setStartDate] = useState<string | undefined>(start);
-  const [endDate, setEndDate] = useState<string | undefined>(end);
+  const [startDate, setStartDate] = useState<string | undefined>();
+  const [endDate, setEndDate] = useState<string | undefined>();
   const [selectedMemberId, setSelectedMemberId] = useState('all');
   const [selectedHeadId, setSelectedHeadId] = useState('all');
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all');
+
+  // Set default dates on client-side mount to avoid hydration mismatch
+  useEffect(() => {
+    const today = new Date();
+    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
+    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
+  }, []); // Empty dependency array ensures this runs once on mount
 
   // Data Fetching
   const currentFamilyId = userProfile?.familyId;
@@ -84,8 +87,9 @@ export default function TransactionsPage() {
   }, [filteredTransactions]);
 
   const resetFilters = () => {
-    setStartDate(start);
-    setEndDate(end);
+    const today = new Date();
+    setStartDate(startOfMonth(today).toISOString().substring(0, 10));
+    setEndDate(endOfMonth(today).toISOString().substring(0, 10));
     setSelectedMemberId('all');
     setSelectedHeadId('all');
     setSelectedType('all');
