@@ -15,14 +15,19 @@ import { collection, query, where } from 'firebase/firestore';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { X } from 'lucide-react';
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 export default function TransactionsPage() {
   const { userProfile, isUserLoading } = useUser();
   const firestore = useFirestore();
 
+  const today = new Date();
+  const start = startOfMonth(today).toISOString().substring(0, 10);
+  const end = endOfMonth(today).toISOString().substring(0, 10);
+
   // Filter States
-  const [startDate, setStartDate] = useState<string | undefined>();
-  const [endDate, setEndDate] = useState<string | undefined>();
+  const [startDate, setStartDate] = useState<string | undefined>(start);
+  const [endDate, setEndDate] = useState<string | undefined>(end);
   const [selectedMemberId, setSelectedMemberId] = useState('all');
   const [selectedHeadId, setSelectedHeadId] = useState('all');
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all');
@@ -79,8 +84,8 @@ export default function TransactionsPage() {
   }, [filteredTransactions]);
 
   const resetFilters = () => {
-    setStartDate(undefined);
-    setEndDate(undefined);
+    setStartDate(start);
+    setEndDate(end);
     setSelectedMemberId('all');
     setSelectedHeadId('all');
     setSelectedType('all');
