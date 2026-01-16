@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DatePicker } from '@/components/ui/date-picker';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -21,8 +21,8 @@ export default function TransactionsPage() {
   const firestore = useFirestore();
 
   // Filter States
-  const [startDate, setStartDate] = useState<Date | undefined>();
-  const [endDate, setEndDate] = useState<Date | undefined>();
+  const [startDate, setStartDate] = useState<string | undefined>();
+  const [endDate, setEndDate] = useState<string | undefined>();
   const [selectedMemberId, setSelectedMemberId] = useState('all');
   const [selectedHeadId, setSelectedHeadId] = useState('all');
   const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all');
@@ -61,9 +61,9 @@ export default function TransactionsPage() {
     if (!transactions) return [];
 
     return transactions.filter(tx => {
-      const txDate = new Date(tx.date);
-      if (startDate && txDate < startDate) return false;
-      if (endDate && txDate > endDate) return false;
+      const txDateString = tx.date.substring(0, 10); // 'YYYY-MM-DD' from ISO string
+      if (startDate && txDateString < startDate) return false;
+      if (endDate && txDateString > endDate) return false;
       if (selectedMemberId !== 'all' && tx.userId !== selectedMemberId) return false;
       if (selectedHeadId !== 'all' && tx.transactionHeadId !== selectedHeadId) return false;
       if (selectedType !== 'all') {
@@ -101,11 +101,19 @@ export default function TransactionsPage() {
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           <div className="grid gap-1.5">
             <Label>Start Date</Label>
-            <DatePicker date={startDate} setDate={setStartDate} placeholder="Select start date" />
+            <Input
+              type="date"
+              value={startDate || ''}
+              onChange={(e) => setStartDate(e.target.value || undefined)}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label>End Date</Label>
-            <DatePicker date={endDate} setDate={setEndDate} placeholder="Select end date" />
+             <Input
+              type="date"
+              value={endDate || ''}
+              onChange={(e) => setEndDate(e.target.value || undefined)}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label>Member</Label>
