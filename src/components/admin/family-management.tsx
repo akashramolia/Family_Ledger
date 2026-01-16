@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -54,7 +54,6 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
-  // This key is used to force a re-fetch of data after a mutation.
   const [queryKey, setQueryKey] = useState(0);
 
   const familiesQuery = useMemoFirebase(
@@ -69,10 +68,17 @@ export function FamilyManagement() {
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
-  // This function is passed to child dialogs to trigger a data refresh.
   const refreshData = useCallback(() => {
     setQueryKey(prev => prev + 1);
   }, []);
+
+  // When both dialogs are closed, ensure the selectedFamily state is cleared.
+  // This prevents re-renders with stale data.
+  useEffect(() => {
+    if (!isFamilyDialogOpen && !isMemberDialogOpen) {
+      setSelectedFamily(null);
+    }
+  }, [isFamilyDialogOpen, isMemberDialogOpen]);
 
   const handleFamilyDialogOpen = (family: Family | null) => {
     setSelectedFamily(family);
@@ -82,15 +88,6 @@ export function FamilyManagement() {
   const handleMemberDialogOpen = (family: Family) => {
     setSelectedFamily(family);
     setIsMemberDialogOpen(true);
-  }
-  
-  const handleDialogClose = (setter: React.Dispatch<React.SetStateAction<boolean>>) => {
-      return (open: boolean) => {
-          if (!open) {
-              setSelectedFamily(null); // Reset selection when any dialog closes
-          }
-          setter(open);
-      }
   }
 
   const handleDeleteFamily = async (familyId: string) => {
@@ -214,7 +211,7 @@ export function FamilyManagement() {
 
       <FamilyDialog 
         isOpen={isFamilyDialogOpen}
-        onOpenChange={handleDialogClose(setIsFamilyDialogOpen)}
+        onOpenChange={setIsFamilyDialogOpen}
         family={selectedFamily}
         user={authUser}
         onDataChange={refreshData}
@@ -223,7 +220,7 @@ export function FamilyManagement() {
       {selectedFamily && isMemberDialogOpen && (
         <MemberManagementDialog
           isOpen={isMemberDialogOpen}
-          onOpenChange={handleDialogClose(setIsMemberDialogOpen)}
+          onOpenChange={setIsMemberDialogOpen}
           familyId={selectedFamily.id}
           familyName={selectedFamily.name}
           onDataChange={refreshData}
