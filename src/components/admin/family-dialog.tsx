@@ -32,10 +32,14 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
   const { toast } = useToast();
 
   useEffect(() => {
-    if (family) {
-      setName(family.name);
-    } else {
-      setName('');
+    // Only update the form state when the dialog is opened.
+    // This prevents re-renders and state changes when the dialog is closing.
+    if (isOpen) {
+      if (family) {
+        setName(family.name);
+      } else {
+        setName('');
+      }
     }
   }, [family, isOpen]);
 
@@ -82,8 +86,8 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
           description: `The "${name}" family has been created.`,
         });
       }
-      onSave();
-      setIsOpen(false);
+      onSave(); // Notify parent to refresh data
+      setIsOpen(false); // Close the dialog
     } catch (error) {
        toast({
         variant: 'destructive',

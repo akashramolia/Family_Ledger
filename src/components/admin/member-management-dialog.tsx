@@ -72,19 +72,25 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
 
   useEffect(() => {
-    if (!isOpen && didChange) {
-      onSave();
+    // This effect now handles two distinct scenarios:
+    // 1. When the dialog is closing (!isOpen), it notifies the parent if changes were made.
+    // 2. When the dialog is opening (isOpen), it resets its internal state for a clean slate.
+    if (!isOpen) {
+      if (didChange) {
+        onSave(); // Refresh parent data only if there were changes.
+      }
+    } else {
+      // Reset all internal state when the dialog is opened.
+      setNewMemberName('');
+      setNewMemberEmail('');
+      setNewMemberPassword('');
+      setNewMemberRole('Member');
+      setEditingMember(null);
+      setDidChange(false); // Reset the change tracker.
+      setMemberQueryKey(prev => prev + 1); // Refresh local member list
     }
-    // Reset state when dialog opens or closes
-    setNewMemberName('');
-    setNewMemberEmail('');
-    setNewMemberPassword('');
-    setNewMemberRole('Member');
-    setEditingMember(null);
-    if (isOpen) {
-      setDidChange(false);
-    }
-  }, [isOpen, didChange, onSave]);
+  }, [isOpen]); // This effect should ONLY run when `isOpen` changes.
+
 
   const handleAddMember = async () => {
     if (!newMemberName || !newMemberEmail || !newMemberPassword) {
@@ -127,11 +133,10 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
         });
 
         toast({ title: 'Member created!', description: "The user can now log in with the provided credentials."});
+        localRefresh();
         setNewMemberName('');
         setNewMemberEmail('');
         setNewMemberPassword('');
-        setNewMemberRole('Member');
-        localRefresh();
       } else {
         throw new Error("User creation in Auth succeeded, but no user object was returned.");
       }
