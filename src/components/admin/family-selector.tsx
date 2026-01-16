@@ -23,10 +23,10 @@ export function FamilySelector({ selectedFamilyId, onFamilyChange }: FamilySelec
   );
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
         <span className="text-sm font-medium">Viewing Family:</span>
         <Select value={selectedFamilyId} onValueChange={onFamilyChange}>
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="Select a family" />
         </SelectTrigger>
         <SelectContent>

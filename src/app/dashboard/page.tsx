@@ -117,7 +117,7 @@ export default function DashboardPage() {
             Showing data for
         </Label>
         <Select value={selectedMemberId} onValueChange={setSelectedMemberId}>
-            <SelectTrigger id="member-filter" className="w-[240px]">
+            <SelectTrigger id="member-filter" className="w-full sm:w-[240px]">
                 <SelectValue placeholder="Select member" />
             </SelectTrigger>
             <SelectContent>

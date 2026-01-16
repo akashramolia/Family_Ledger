@@ -113,7 +113,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end h-10">
+      <div className="flex justify-end">
         {selectedFamilyId && (currentTab === 'dashboard' || currentTab === 'heads') && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
       </div>
 
