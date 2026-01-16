@@ -30,7 +30,7 @@ export default function Home() {
         </div>
         <main className="flex flex-col items-center justify-center space-y-8">
           <div className="space-y-4">
-            <h1 className="font-headline text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl">
+            <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-6xl md:text-7xl">
               Financial Clarity for Your Family
             </h1>
             <p className="mx-auto max-w-[700px] text-lg text-muted-foreground md:text-xl">

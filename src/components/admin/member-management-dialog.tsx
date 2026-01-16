@@ -194,7 +194,7 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="flex gap-2 items-end">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-2">
             <div className="grid flex-1 gap-1.5">
               <Label htmlFor="new-name">Name</Label>
               <Input id="new-name" value={newMemberName} onChange={e => setNewMemberName(e.target.value)} placeholder="John Doe"/>
@@ -207,7 +207,7 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
               <Label htmlFor="new-password">Password</Label>
               <Input id="new-password" type="password" value={newMemberPassword} onChange={e => setNewMemberPassword(e.target.value)} placeholder="••••••••"/>
             </div>
-             <div className="grid w-[120px] gap-1.5">
+             <div className="grid w-full sm:w-[120px] gap-1.5">
                 <Label htmlFor="new-role">Role</Label>
                  <Select onValueChange={(value) => setNewMemberRole(value as UserRole)} value={newMemberRole}>
                     <SelectTrigger id="new-role">
@@ -219,7 +219,7 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
                     </SelectContent>
                 </Select>
             </div>
-            <Button onClick={handleAddMember} size="sm">
+            <Button onClick={handleAddMember} size="sm" className="w-full sm:w-auto">
               <PlusCircle className="mr-2 h-4 w-4" /> Add
             </Button>
           </div>

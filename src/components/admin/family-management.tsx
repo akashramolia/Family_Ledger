@@ -74,7 +74,6 @@ export function FamilyManagement() {
     setQueryKey(prev => prev + 1);
   }, []);
 
-  // --- Dialog Opening Handlers ---
   const handleFamilyDialogOpen = useCallback((family: Family | null) => {
     setSelectedFamily(family);
     setIsFamilyDialogOpen(true);
@@ -141,8 +140,8 @@ export function FamilyManagement() {
               <TableRow>
                 <TableHead>Family Name</TableHead>
                 <TableHead>Members</TableHead>
-                <TableHead>Created By</TableHead>
-                <TableHead>Created At</TableHead>
+                <TableHead className="hidden md:table-cell">Created By</TableHead>
+                <TableHead className="hidden md:table-cell">Created At</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -164,10 +163,10 @@ export function FamilyManagement() {
                           }
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                       {creator ? creator.name : (family.createdBy || 'Unknown')}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                       {family.createdAt ? formatDate(family.createdAt) : 'N/A'}
                     </TableCell>
                     <TableCell>

@@ -107,7 +107,7 @@ export default function TransactionsPage() {
         <CardHeader>
           <CardTitle>Filter Transactions</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           <div className="grid gap-1.5">
             <Label>Start Date</Label>
             <Input
@@ -160,7 +160,7 @@ export default function TransactionsPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5 md:col-span-2 lg:col-span-3">
             <Label>&nbsp;</Label>
             <Button onClick={resetFilters} variant="outline"><X className="mr-2 h-4 w-4" /> Reset Filters</Button>
           </div>
