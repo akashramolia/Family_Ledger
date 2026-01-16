@@ -13,7 +13,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, PlusCircle, Sparkles, ArrowRightLeft, Shield } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, ArrowRightLeft, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -68,14 +68,6 @@ export default function DashboardLayout({
                 <Link href="/dashboard/transactions">
                   <ArrowRightLeft />
                   <span>All Transactions</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="AI Insights">
-                <Link href="/dashboard/insights">
-                  <Sparkles />
-                  <span>AI Insights</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
