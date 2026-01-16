@@ -29,7 +29,7 @@ import {
 import {
   useFirestore, useCollection, useMemoFirebase, useFirebaseApp
 } from '@/firebase';
-import type { Family, UserProfile, UserRole } from '@/lib/types';
+import type { UserProfile, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { collection, doc, setDoc, deleteDoc, query, where, getDocs } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
@@ -39,12 +39,13 @@ import { initializeApp, deleteApp } from 'firebase/app';
 
 type MemberManagementDialogProps = {
   isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
-  family: Family;
+  onOpenChange: (isOpen: boolean) => void;
+  familyId: string;
+  familyName: string;
   onDataChange: () => void;
 };
 
-export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange }: MemberManagementDialogProps) {
+export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyName, onDataChange }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberPassword, setNewMemberPassword] = useState('');
@@ -58,13 +59,15 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
   const [memberQueryKey, setMemberQueryKey] = useState(0);
 
   const membersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'), where('familyId', '==', family.id));
-  }, [firestore, family.id, memberQueryKey]);
+    if (!firestore || !familyId) return null;
+    return query(collection(firestore, 'users'), where('familyId', '==', familyId));
+  }, [firestore, familyId, memberQueryKey]);
 
   const { data: members, isLoading } = useCollection<UserProfile>(membersQuery);
 
-  // Effect to reset form state and refresh local data when dialog is opened.
+  const refreshLocalData = () => setMemberQueryKey(prev => prev + 1);
+
+  // Effect to reset form state when dialog is opened.
   useEffect(() => {
     if (isOpen) {
         setNewMemberName('');
@@ -72,8 +75,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
         setNewMemberPassword('');
         setNewMemberRole('Member');
         setEditingMember(null);
-        // Refresh local member list every time the dialog is opened
-        setMemberQueryKey(prev => prev + 1);
+        refreshLocalData(); // Refresh local member list
     }
   }, [isOpen]);
 
@@ -93,8 +95,6 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
       return;
     }
     
-    // Create a temporary secondary Firebase app to create the user
-    // This is a workaround to avoid signing out the current admin user.
     const tempAppName = `temp-auth-app-${Date.now()}`;
     let tempApp;
     let newUserCredential;
@@ -107,21 +107,19 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
       const newUser = newUserCredential.user;
 
       if (newUser) {
-        // Now create the user profile document in Firestore with the correct UID
         const userDocRef = doc(firestore, 'users', newUser.uid);
         await setDoc(userDocRef, {
-          id: newUser.uid, // Ensure ID matches auth UID
+          id: newUser.uid,
           name: newMemberName,
           email: newMemberEmail,
-          familyId: family.id,
+          familyId: familyId,
           role: newMemberRole,
           avatarId: `avatar${Math.floor(Math.random() * 4) + 1}`
         });
 
         toast({ title: 'Member created!', description: "The user can now log in with the provided credentials."});
-        onDataChange(); // Refresh parent data
-        setMemberQueryKey(prev => prev + 1); // Refresh local list
-        // Reset form fields
+        onDataChange(); 
+        refreshLocalData();
         setNewMemberName('');
         setNewMemberEmail('');
         setNewMemberPassword('');
@@ -130,7 +128,6 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
       }
 
     } catch (error: any) {
-      // Handle Firebase Auth errors (e.g., email-already-in-use)
       let description = "An unknown error occurred.";
       if (error.code === 'auth/email-already-in-use') {
         description = "This email is already registered for authentication.";
@@ -139,7 +136,6 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
       }
       toast({ variant: 'destructive', title: 'Error creating member.', description });
     } finally {
-      // Clean up the temporary app instance
       if (tempApp) {
         await deleteApp(tempApp);
       }
@@ -147,8 +143,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
   };
   
   const handleUpdateMember = async () => {
-    if (!editingMember) return;
-    if (!firestore) return;
+    if (!editingMember || !firestore) return;
 
     try {
       const memberRef = doc(firestore, 'users', editingMember.id);
@@ -159,8 +154,8 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
 
       toast({ title: 'Member updated!' });
       setEditingMember(null);
-      onDataChange(); // Refresh parent data
-      setMemberQueryKey(prev => prev + 1); // Refresh local list
+      onDataChange(); 
+      refreshLocalData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error updating member.', description: (error as Error).message });
     }
@@ -168,14 +163,12 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
 
   const handleDeleteMember = async (memberId: string) => {
     if (!firestore) return;
-    // NOTE: This does not delete the Firebase Auth user, only the Firestore profile.
-    // Deleting auth users requires admin privileges, typically via a Cloud Function.
     try {
       const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
       toast({ title: 'Member profile removed.', description: "The user's authentication record is not removed." });
-      onDataChange(); // Refresh parent data
-      setMemberQueryKey(prev => prev + 1); // Refresh local list
+      onDataChange();
+      refreshLocalData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
     }
@@ -192,10 +185,10 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Manage Members for {family.name}</DialogTitle>
+          <DialogTitle>Manage Members for {familyName}</DialogTitle>
           <DialogDescription>
             Add, edit, or remove members from this family. Members can log in with the email and password you set.
           </DialogDescription>

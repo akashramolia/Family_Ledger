@@ -20,20 +20,18 @@ import { collection, doc, addDoc, setDoc } from 'firebase/firestore';
 
 type FamilyDialogProps = {
   isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
+  onOpenChange: (isOpen: boolean) => void;
   family: Family | null;
   user: AuthUser | null;
   onDataChange: () => void;
 };
 
-export function FamilyDialog({ isOpen, setIsOpen, family, user, onDataChange }: FamilyDialogProps) {
+export function FamilyDialog({ isOpen, onOpenChange, family, user, onDataChange }: FamilyDialogProps) {
   const [name, setName] = useState('');
   const firestore = useFirestore();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Only update the form state when the dialog is opened.
-    // This prevents re-renders and state changes when the dialog is closing.
     if (isOpen) {
       if (family) {
         setName(family.name);
@@ -87,7 +85,7 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onDataChange }: 
         });
       }
       onDataChange(); // Notify parent to refresh data
-      setIsOpen(false); // Close the dialog
+      onOpenChange(false); // Close the dialog
     } catch (error) {
        toast({
         variant: 'destructive',
@@ -98,7 +96,7 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onDataChange }: 
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{family ? 'Edit' : 'Create'} Family</DialogTitle>

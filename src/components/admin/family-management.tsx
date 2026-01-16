@@ -54,6 +54,7 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
+  // This key is used to force a re-fetch of data after a mutation.
   const [queryKey, setQueryKey] = useState(0);
 
   const familiesQuery = useMemoFirebase(
@@ -68,30 +69,33 @@ export function FamilyManagement() {
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
+  // This function is passed to child dialogs to trigger a data refresh.
   const refreshData = useCallback(() => {
     setQueryKey(prev => prev + 1);
   }, []);
-  
-  const handleAddNewFamily = () => {
-    setSelectedFamily(null);
-    setIsFamilyDialogOpen(true);
-  }
 
-  const handleEditFamily = (family: Family) => {
+  const handleFamilyDialogOpen = (family: Family | null) => {
     setSelectedFamily(family);
     setIsFamilyDialogOpen(true);
   };
   
-  const handleManageMembers = (family: Family) => {
+  const handleMemberDialogOpen = (family: Family) => {
     setSelectedFamily(family);
     setIsMemberDialogOpen(true);
+  }
+  
+  const handleDialogClose = (setter: React.Dispatch<React.SetStateAction<boolean>>) => {
+      return (open: boolean) => {
+          if (!open) {
+              setSelectedFamily(null); // Reset selection when any dialog closes
+          }
+          setter(open);
+      }
   }
 
   const handleDeleteFamily = async (familyId: string) => {
     if (!firestore) return;
     try {
-      // Note: This only deletes the family document.
-      // Sub-collections (transactions) and associated users will NOT be deleted automatically.
       const docRef = doc(firestore, 'families', familyId);
       await deleteDoc(docRef);
       toast({
@@ -107,7 +111,6 @@ export function FamilyManagement() {
       });
     }
   }
-
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
@@ -126,7 +129,7 @@ export function FamilyManagement() {
                   Create and manage families and their members.
                   </CardDescription>
               </div>
-              <Button size="sm" onClick={handleAddNewFamily}>
+              <Button size="sm" onClick={() => handleFamilyDialogOpen(null)}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Family
               </Button>
@@ -178,8 +181,8 @@ export function FamilyManagement() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleEditFamily(family)}>Edit Family</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleManageMembers(family)}>Manage Members</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem className="text-destructive">
                                 Delete Family
@@ -211,17 +214,18 @@ export function FamilyManagement() {
 
       <FamilyDialog 
         isOpen={isFamilyDialogOpen}
-        setIsOpen={setIsFamilyDialogOpen}
+        onOpenChange={handleDialogClose(setIsFamilyDialogOpen)}
         family={selectedFamily}
         user={authUser}
         onDataChange={refreshData}
       />
       
-      {selectedFamily && (
+      {selectedFamily && isMemberDialogOpen && (
         <MemberManagementDialog
           isOpen={isMemberDialogOpen}
-          setIsOpen={setIsMemberDialogOpen}
-          family={selectedFamily}
+          onOpenChange={handleDialogClose(setIsMemberDialogOpen)}
+          familyId={selectedFamily.id}
+          familyName={selectedFamily.name}
           onDataChange={refreshData}
         />
       )}
