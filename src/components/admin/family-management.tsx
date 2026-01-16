@@ -214,7 +214,7 @@ export function FamilyManagement() {
         setIsOpen={setIsFamilyDialogOpen}
         family={selectedFamily}
         user={authUser}
-        onSave={refreshData}
+        onDataChange={refreshData}
       />
       
       {selectedFamily && (
@@ -222,7 +222,7 @@ export function FamilyManagement() {
           isOpen={isMemberDialogOpen}
           setIsOpen={setIsMemberDialogOpen}
           family={selectedFamily}
-          onSave={refreshData}
+          onDataChange={refreshData}
         />
       )}
     </>

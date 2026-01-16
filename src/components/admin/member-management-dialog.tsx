@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -41,16 +41,15 @@ type MemberManagementDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   family: Family;
-  onSave: () => void;
+  onDataChange: () => void;
 };
 
-export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: MemberManagementDialogProps) {
+export function MemberManagementDialog({ isOpen, setIsOpen, family, onDataChange }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberPassword, setNewMemberPassword] = useState('');
   const [newMemberRole, setNewMemberRole] = useState<UserRole>('Member');
   const [editingMember, setEditingMember] = useState<UserProfile | null>(null);
-  const [didChange, setDidChange] = useState(false);
 
   const firestore = useFirestore();
   const mainApp = useFirebaseApp();
@@ -64,32 +63,19 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
   }, [firestore, family.id, memberQueryKey]);
 
   const { data: members, isLoading } = useCollection<UserProfile>(membersQuery);
-  
-  const localRefresh = useCallback(() => {
-    setMemberQueryKey(prev => prev + 1);
-    setDidChange(true);
-  },[]);
 
-
+  // Effect to reset form state and refresh local data when dialog is opened.
   useEffect(() => {
-    // This effect now handles two distinct scenarios:
-    // 1. When the dialog is closing (!isOpen), it notifies the parent if changes were made.
-    // 2. When the dialog is opening (isOpen), it resets its internal state for a clean slate.
-    if (!isOpen) {
-      if (didChange) {
-        onSave(); // Refresh parent data only if there were changes.
-      }
-    } else {
-      // Reset all internal state when the dialog is opened.
-      setNewMemberName('');
-      setNewMemberEmail('');
-      setNewMemberPassword('');
-      setNewMemberRole('Member');
-      setEditingMember(null);
-      setDidChange(false); // Reset the change tracker.
-      setMemberQueryKey(prev => prev + 1); // Refresh local member list
+    if (isOpen) {
+        setNewMemberName('');
+        setNewMemberEmail('');
+        setNewMemberPassword('');
+        setNewMemberRole('Member');
+        setEditingMember(null);
+        // Refresh local member list every time the dialog is opened
+        setMemberQueryKey(prev => prev + 1);
     }
-  }, [isOpen]); // This effect should ONLY run when `isOpen` changes.
+  }, [isOpen]);
 
 
   const handleAddMember = async () => {
@@ -133,7 +119,9 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
         });
 
         toast({ title: 'Member created!', description: "The user can now log in with the provided credentials."});
-        localRefresh();
+        onDataChange(); // Refresh parent data
+        setMemberQueryKey(prev => prev + 1); // Refresh local list
+        // Reset form fields
         setNewMemberName('');
         setNewMemberEmail('');
         setNewMemberPassword('');
@@ -171,7 +159,8 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
       toast({ title: 'Member updated!' });
       setEditingMember(null);
-      localRefresh();
+      onDataChange(); // Refresh parent data
+      setMemberQueryKey(prev => prev + 1); // Refresh local list
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error updating member.', description: (error as Error).message });
     }
@@ -185,7 +174,8 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
       const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
       toast({ title: 'Member profile removed.', description: "The user's authentication record is not removed." });
-      localRefresh();
+      onDataChange(); // Refresh parent data
+      setMemberQueryKey(prev => prev + 1); // Refresh local list
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
     }

@@ -23,10 +23,10 @@ type FamilyDialogProps = {
   setIsOpen: (isOpen: boolean) => void;
   family: Family | null;
   user: AuthUser | null;
-  onSave: () => void;
+  onDataChange: () => void;
 };
 
-export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: FamilyDialogProps) {
+export function FamilyDialog({ isOpen, setIsOpen, family, user, onDataChange }: FamilyDialogProps) {
   const [name, setName] = useState('');
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -86,7 +86,7 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
           description: `The "${name}" family has been created.`,
         });
       }
-      onSave(); // Notify parent to refresh data
+      onDataChange(); // Notify parent to refresh data
       setIsOpen(false); // Close the dialog
     } catch (error) {
        toast({
