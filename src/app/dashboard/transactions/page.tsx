@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -73,6 +73,10 @@ export default function TransactionsPage() {
       return true;
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, startDate, endDate, selectedMemberId, selectedHeadId, selectedType, headsById]);
+
+  const totalFilteredAmount = useMemo(() => {
+    return filteredTransactions.reduce((total, tx) => total + tx.amount, 0);
+  }, [filteredTransactions]);
 
   const resetFilters = () => {
     setStartDate(undefined);
@@ -217,6 +221,14 @@ export default function TransactionsPage() {
                 })
               )}
             </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={5} className="text-right font-bold">Total</TableCell>
+                <TableCell className="text-right font-bold">
+                  {formatCurrency(totalFilteredAmount)}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
           </Table>
         </CardContent>
       </Card>
