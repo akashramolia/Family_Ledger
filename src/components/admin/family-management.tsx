@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -48,6 +48,7 @@ export function FamilyManagement() {
   const [isFamilyDialogOpen, setIsFamilyDialogOpen] = useState(false);
   const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
   const [selectedFamily, setSelectedFamily] = useState<Family | null>(null);
   const [familyToDelete, setFamilyToDelete] = useState<Family | null>(null);
   
@@ -73,6 +74,7 @@ export function FamilyManagement() {
     setQueryKey(prev => prev + 1);
   }, []);
 
+  // --- Dialog Opening Handlers ---
   const handleFamilyDialogOpen = (family: Family | null) => {
     setSelectedFamily(family);
     setIsFamilyDialogOpen(true);
@@ -87,6 +89,26 @@ export function FamilyManagement() {
     setFamilyToDelete(family);
     setIsDeleteDialogOpen(true);
   }
+
+  // --- State Cleanup Effects ---
+  useEffect(() => {
+    if (!isFamilyDialogOpen) {
+      setSelectedFamily(null);
+    }
+  }, [isFamilyDialogOpen]);
+
+  useEffect(() => {
+    if (!isMemberDialogOpen) {
+      setSelectedFamily(null);
+    }
+  }, [isMemberDialogOpen]);
+
+  useEffect(() => {
+    if (!isDeleteDialogOpen) {
+      setFamilyToDelete(null);
+    }
+  }, [isDeleteDialogOpen]);
+
 
   const handleDeleteFamily = async () => {
     if (!firestore || !familyToDelete) return;
@@ -106,7 +128,6 @@ export function FamilyManagement() {
       });
     } finally {
         setIsDeleteDialogOpen(false);
-        setFamilyToDelete(null);
     }
   }
 
@@ -202,7 +223,7 @@ export function FamilyManagement() {
         onDataChange={refreshData}
       />
       
-      {selectedFamily && isMemberDialogOpen && (
+      {selectedFamily && (
         <MemberManagementDialog
           isOpen={isMemberDialogOpen}
           onOpenChange={setIsMemberDialogOpen}
