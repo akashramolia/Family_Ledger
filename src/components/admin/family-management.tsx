@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -75,22 +75,22 @@ export function FamilyManagement() {
   }, []);
 
   // --- Dialog Opening Handlers ---
-  const handleFamilyDialogOpen = (family: Family | null) => {
+  const handleFamilyDialogOpen = useCallback((family: Family | null) => {
     setSelectedFamily(family);
     setIsFamilyDialogOpen(true);
-  };
+  }, []);
   
-  const handleMemberDialogOpen = (family: Family) => {
+  const handleMemberDialogOpen = useCallback((family: Family) => {
     setSelectedFamily(family);
     setIsMemberDialogOpen(true);
-  }
+  }, []);
 
-  const handleDeleteDialogOpen = (family: Family) => {
+  const handleDeleteDialogOpen = useCallback((family: Family) => {
     setFamilyToDelete(family);
     setIsDeleteDialogOpen(true);
-  }
+  }, []);
 
-  const handleDeleteFamily = async () => {
+  const handleDeleteFamily = useCallback(async () => {
     if (!firestore || !familyToDelete) return;
     try {
       const docRef = doc(firestore, 'families', familyToDelete.id);
@@ -110,7 +110,7 @@ export function FamilyManagement() {
         setIsDeleteDialogOpen(false);
         setFamilyToDelete(null);
     }
-  }
+  }, [firestore, familyToDelete, refreshData, toast]);
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
