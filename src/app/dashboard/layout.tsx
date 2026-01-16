@@ -65,7 +65,7 @@ export default function DashboardLayout({
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="All Transactions">
-                <Link href="#">
+                <Link href="/dashboard/transactions">
                   <ArrowRightLeft />
                   <span>All Transactions</span>
                 </Link>
@@ -73,7 +73,7 @@ export default function DashboardLayout({
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="AI Insights">
-                <Link href="#">
+                <Link href="/dashboard/insights">
                   <Sparkles />
                   <span>AI Insights</span>
                 </Link>
