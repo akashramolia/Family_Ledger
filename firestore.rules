@@ -22,53 +22,53 @@ service cloud.firestore {
     }
 
     function userFamilyId() {
-      // This function gets the familyId from the requesting user's own profile document.
-      // It should only be called after userExists() is confirmed true.
+      // This function should only be called after userExists() is confirmed true.
       return userDoc().data.familyId;
     }
     
     function isAdmin() {
       // Safely check for role only if the doc exists.
-      return isSignedIn() && userExists() && userDoc().data.role == 'Admin';
+      return userExists() && userDoc().data.role == 'Admin';
     }
     
     // Rules for collections
     match /users/{userId} {
       // GET: Allow reading a single user document if admin, owner, or in the same family.
-      // This uses get(path) to refer to the document being requested, breaking the recursive loop.
-      allow get: if isAdmin() || isOwner(userId) || (userExists() && get(path).data.familyId == userFamilyId());
+      allow get: if (userExists() && isAdmin()) || isOwner(userId) || (userExists() && get(path).data.familyId == userFamilyId());
 
       // LIST: Allow querying the users collection only if filtering by the user's own familyId.
-      allow list: if isAdmin() || (userExists() && request.query.familyId == userFamilyId());
+      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.familyId == userFamilyId());
 
       // WRITE: Users can only write to their own profile (or if they are an admin).
-      allow write: if isAdmin() || isOwner(userId);
+      allow write: if (userExists() && isAdmin()) || isOwner(userId);
     }
 
     match /families/{familyId} {
       // Any signed-in user can read family data.
       allow read: if isSignedIn();
       // Only Admins can create or modify families.
-      allow write: if isAdmin();
+      allow write: if userExists() && isAdmin();
     }
 
     match /transactionHeads/{headId} {
       // Any signed-in user can read transaction categories.
       allow read: if isSignedIn();
+      // Only Admins can write categories.
+      allow write: if userExists() && isAdmin();
     }
 
     match /transactions/{transactionId} {
       // An Admin can list any transactions.
-      // A regular user can only list transactions if they filter their query by their own familyId.
-      allow list: if isAdmin() || (userExists() && request.query.familyId == userFamilyId());
+      // A regular user can only list transactions if they exist and filter their query by their own familyId.
+      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.familyId == userFamilyId());
       
       // An Admin can get any single transaction.
       // A regular user can only get a transaction if it belongs to their family.
-      allow get: if isAdmin() || (userExists() && get(path).data.familyId == userFamilyId());
+      allow get: if (userExists() && isAdmin()) || (userExists() && get(path).data.familyId == userFamilyId());
       
       // An Admin can write any transaction.
       // A regular user can only write a transaction if the data being sent belongs to their family.
-      allow write: if isAdmin() || (userExists() && request.resource.data.familyId == userFamilyId());
+      allow write: if (userExists() && isAdmin()) || (userExists() && request.resource.data.familyId == userFamilyId());
     }
   }
 }
