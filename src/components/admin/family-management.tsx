@@ -180,9 +180,9 @@ export function FamilyManagement() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDeleteDialogOpen(family)} className="text-destructive">
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleDeleteDialogOpen(family)} className="text-destructive">
                             Delete Family
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -196,7 +196,7 @@ export function FamilyManagement() {
         </CardContent>
       </Card>
 
-      <FamilyDialog 
+      <FamilyDialog
         isOpen={isFamilyDialogOpen}
         onOpenChange={setIsFamilyDialogOpen}
         family={selectedFamily}
