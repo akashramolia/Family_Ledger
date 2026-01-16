@@ -34,10 +34,11 @@ service cloud.firestore {
     // Rules for collections
     match /users/{userId} {
       // GET: Allow reading a single user document if admin, owner, or in the same family.
-      allow get: if (userExists() && isAdmin()) || isOwner(userId) || (userExists() && get(path).data.familyId == userFamilyId());
+      // This rule is now non-recursive.
+      allow get: if (userExists() && isAdmin()) || isOwner(userId) || (userExists() && get(/databases/$(database)/documents/users/$(userId)).data.familyId == userDoc().data.familyId);
 
       // LIST: Allow querying the users collection only if filtering by the user's own familyId.
-      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.familyId == userFamilyId());
+      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.where.familyId == userFamilyId());
 
       // WRITE: Users can only write to their own profile (or if they are an admin).
       allow write: if (userExists() && isAdmin()) || isOwner(userId);
@@ -60,7 +61,7 @@ service cloud.firestore {
     match /transactions/{transactionId} {
       // An Admin can list any transactions.
       // A regular user can only list transactions if they exist and filter their query by their own familyId.
-      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.familyId == userFamilyId());
+      allow list: if (userExists() && isAdmin()) || (userExists() && request.query.where.familyId == userFamilyId());
       
       // An Admin can get any single transaction.
       // A regular user can only get a transaction if it belongs to their family.
