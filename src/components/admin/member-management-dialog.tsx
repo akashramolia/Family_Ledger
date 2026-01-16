@@ -238,14 +238,14 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
                     {isLoading && <TableRow><TableCell colSpan={4}>Loading...</TableCell></TableRow>}
                     {members?.map(member => (
                         <TableRow key={member.id}>
-                            <TableCell>
+                            <TableCell className="truncate">
                               {editingMember?.id === member.id ? (
                                 <Input value={editingMember.name} onChange={(e) => handleEditingChange('name', e.target.value)} />
                               ) : (
                                 member.name
                               )}
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="truncate">
                                 {member.email}
                             </TableCell>
                              <TableCell>

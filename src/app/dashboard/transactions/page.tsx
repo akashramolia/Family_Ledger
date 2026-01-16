@@ -207,7 +207,7 @@ export default function TransactionsPage() {
                             {avatar && <AvatarImage src={avatar.imageUrl} alt={user.name} data-ai-hint={avatar.imageHint} />}
                             <AvatarFallback>{userInitials}</AvatarFallback>
                           </Avatar>
-                          <div className="font-medium">{user.name}</div>
+                          <div className="font-medium truncate">{user.name}</div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -222,7 +222,7 @@ export default function TransactionsPage() {
                           {head.type}
                         </Badge>
                       </TableCell>
-                      <TableCell>{head.name}</TableCell>
+                      <TableCell className="truncate">{head.name}</TableCell>
                       <TableCell className="max-w-[200px] truncate text-muted-foreground">{tx.notes || '-'}</TableCell>
                       <TableCell className="hidden md:table-cell">{formatDate(tx.date)}</TableCell>
                       <TableCell className={cn(

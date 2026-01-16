@@ -70,7 +70,7 @@ export function FamilyManagement() {
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
-  const refreshData = useCallback(() => {
+  const handleDataChange = useCallback(() => {
     setQueryKey(prev => prev + 1);
   }, []);
 
@@ -98,7 +98,7 @@ export function FamilyManagement() {
         title: "Family deleted",
         description: "The family has been removed.",
       });
-      refreshData();
+      handleDataChange();
     } catch(error) {
        toast({
         variant: "destructive",
@@ -109,7 +109,16 @@ export function FamilyManagement() {
         setIsDeleteDialogOpen(false);
         setFamilyToDelete(null);
     }
-  }, [firestore, familyToDelete, refreshData, toast]);
+  }, [firestore, familyToDelete, handleDataChange, toast]);
+  
+  const handleDialogClose = useCallback((setter: React.Dispatch<React.SetStateAction<boolean>>) => {
+    return (open: boolean) => {
+      if (!open) {
+        setSelectedFamily(null);
+      }
+      setter(open);
+    };
+  }, []);
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
@@ -154,7 +163,7 @@ export function FamilyManagement() {
                 
                 return (
                   <TableRow key={family.id}>
-                    <TableCell className="font-medium">{family.name}</TableCell>
+                    <TableCell className="font-medium truncate">{family.name}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                           {familyMembers.length > 0 
@@ -163,7 +172,7 @@ export function FamilyManagement() {
                           }
                       </div>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground truncate">
                       {creator ? creator.name : (family.createdBy || 'Unknown')}
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
@@ -179,9 +188,9 @@ export function FamilyManagement() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleFamilyDialogOpen(family)}>Edit Family</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleMemberDialogOpen(family)}>Manage Members</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleDeleteDialogOpen(family)} className="text-destructive">
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleFamilyDialogOpen(family); }}>Edit Family</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleMemberDialogOpen(family); }}>Manage Members</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleDeleteDialogOpen(family); }} className="text-destructive">
                             Delete Family
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -197,19 +206,19 @@ export function FamilyManagement() {
 
       <FamilyDialog
         isOpen={isFamilyDialogOpen}
-        onOpenChange={setIsFamilyDialogOpen}
+        onOpenChange={handleDialogClose(setIsFamilyDialogOpen)}
         family={selectedFamily}
         user={authUser}
-        onDataChange={refreshData}
+        onDataChange={handleDataChange}
       />
       
       {selectedFamily && (
         <MemberManagementDialog
           isOpen={isMemberDialogOpen}
-          onOpenChange={setIsMemberDialogOpen}
+          onOpenChange={handleDialogClose(setIsMemberDialogOpen)}
           familyId={selectedFamily.id}
           familyName={selectedFamily.name}
-          onDataChange={refreshData}
+          onDataChange={handleDataChange}
         />
       )}
       

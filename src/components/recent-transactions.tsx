@@ -133,7 +133,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
                         )}
                         <AvatarFallback>{userInitials}</AvatarFallback>
                       </Avatar>
-                      <div className="font-medium">{user.name}</div>
+                      <div className="font-medium truncate">{user.name}</div>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -148,7 +148,7 @@ export function RecentTransactions({ familyId, memberId = 'all', limit = 5 }: Re
                         {head.type}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="truncate">
                     {head.name}
                   </TableCell>
                   <TableCell className={cn(
