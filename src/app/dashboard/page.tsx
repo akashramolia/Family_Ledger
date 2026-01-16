@@ -18,8 +18,6 @@ export default function DashboardPage() {
 
   const currentFamilyId = userProfile?.familyId;
 
-  console.log('DashboardPage - currentFamilyId:', currentFamilyId);
-
   const [selectedMemberId, setSelectedMemberId] = useState<string>('all');
 
   const familyMembersQuery = useMemoFirebase(() => {
@@ -40,9 +38,12 @@ export default function DashboardPage() {
 
   const { data: familyTransactions, isLoading: isTransactionsLoading } = useCollection<Transaction>(transactionsQuery);
   
-  const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(
-    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
-  );
+  const headsQuery = useMemoFirebase(() => {
+    if (!firestore || !currentFamilyId) return null;
+    return query(collection(firestore, 'transactionHeads'), where('familyId', '==', currentFamilyId));
+  }, [firestore, currentFamilyId]);
+  
+  const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(headsQuery);
 
   const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData } = useMemo(() => {
     if (!familyTransactions || !transactionHeads || !currentFamilyId) {

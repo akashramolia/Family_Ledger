@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCollection, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, query, where } from 'firebase/firestore';
 import type { TransactionHead } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -42,9 +42,11 @@ export function AddTransactionDialog({ familyId, userId, isOpen, onOpenChange }:
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(
-    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
+  const headsQuery = useMemoFirebase(
+    () => firestore && familyId ? query(collection(firestore, 'transactionHeads'), where('familyId', '==', familyId)) : null,
+    [firestore, familyId]
   );
+  const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(headsQuery);
 
   const handleSubmit = async () => {
     if (!transactionHeadId || !amount || !date || !mode) {

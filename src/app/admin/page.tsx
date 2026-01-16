@@ -29,8 +29,6 @@ export default function AdminDashboardPage() {
   
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | null>(null);
 
-  console.log('AdminDashboardPage - selectedFamilyId:', selectedFamilyId);
-
   // Set default selected family when families load
   useEffect(() => {
     if (families && families.length > 0 && !selectedFamilyId) {
@@ -39,7 +37,7 @@ export default function AdminDashboardPage() {
   }, [families, selectedFamilyId]);
 
   const transactionsQuery = useMemoFirebase(() => {
-    if (!firestore || !selectedFamilyId) return null; // Guard against null familyId
+    if (!firestore || !selectedFamilyId) return null;
     return query(
       collection(firestore, 'transactions'),
       where('familyId', '==', selectedFamilyId)
@@ -48,9 +46,15 @@ export default function AdminDashboardPage() {
 
   const { data: familyTransactions, isLoading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
-  const { data: transactionHeads, isLoading: headsLoading } = useCollection<TransactionHead>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'transactionHeads') : null), [firestore])
-  );
+  const headsQuery = useMemoFirebase(() => {
+    if (!firestore || !selectedFamilyId) return null;
+    return query(
+      collection(firestore, 'transactionHeads'),
+      where('familyId', '==', selectedFamilyId)
+    );
+  }, [firestore, selectedFamilyId]);
+  
+  const { data: transactionHeads, isLoading: headsLoading } = useCollection<TransactionHead>(headsQuery);
 
   const { totalIncome, totalExpense, totalInvestment, expenseBreakdownData, overviewData } = useMemo(() => {
     if (!familyTransactions || !transactionHeads) {
@@ -117,13 +121,13 @@ export default function AdminDashboardPage() {
             <TabsList>
               <TabsTrigger value="dashboard" disabled>Dashboard</TabsTrigger>
               <TabsTrigger value="families">Families</TabsTrigger>
-              <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
+              <TabsTrigger value="heads" disabled>Transaction Heads</TabsTrigger>
             </TabsList>
             <TabsContent value="families">
               <FamilyManagement />
             </TabsContent>
             <TabsContent value="heads">
-              <HeadManagement />
+              <p className="text-muted-foreground">Please create a family first to manage transaction heads.</p>
             </TabsContent>
         </Tabs>
       )
@@ -137,7 +141,7 @@ export default function AdminDashboardPage() {
           <TabsTrigger value="families">Families</TabsTrigger>
           <TabsTrigger value="heads">Transaction Heads</TabsTrigger>
         </TabsList>
-        {selectedFamilyId && currentTab === 'dashboard' && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
+        {selectedFamilyId && (currentTab === 'dashboard' || currentTab === 'heads') && <FamilySelector selectedFamilyId={selectedFamilyId} onFamilyChange={setSelectedFamilyId} />}
       </div>
       <TabsContent value="dashboard" className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -170,7 +174,7 @@ export default function AdminDashboardPage() {
         <FamilyManagement />
       </TabsContent>
       <TabsContent value="heads">
-        <HeadManagement />
+        {selectedFamilyId ? <HeadManagement familyId={selectedFamilyId} /> : <p>Please select a family.</p>}
       </TabsContent>
     </Tabs>
   );

@@ -58,13 +58,15 @@ export default function AdminTransactionsPage() {
 
   const headsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'transactionHeads');
-  }, [firestore]);
+    if (selectedFamilyId === 'all') return collection(firestore, 'transactionHeads');
+    return query(collection(firestore, 'transactionHeads'), where('familyId', '==', selectedFamilyId));
+  }, [firestore, selectedFamilyId]);
   const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(headsQuery);
 
-  // Reset member filter if family changes
+  // Reset member and head filters if family changes
   useEffect(() => {
     setSelectedMemberId('all');
+    setSelectedHeadId('all');
   }, [selectedFamilyId]);
 
   // Memoized Data Processing
@@ -166,7 +168,7 @@ export default function AdminTransactionsPage() {
           </div>
           <div className="grid gap-1.5">
             <Label>Head</Label>
-            <Select value={selectedHeadId} onValueChange={setSelectedHeadId}>
+            <Select value={selectedHeadId} onValueChange={setSelectedHeadId} disabled={!transactionHeads}>
               <SelectTrigger><SelectValue placeholder="Select head" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Heads</SelectItem>

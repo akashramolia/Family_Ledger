@@ -46,35 +46,19 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Allow reading a user's profile (get) if the requester is an admin,
-      // the owner, or a member of the same family.
-      allow get: if isSignedIn() && (
-                    isRequestingUserAdmin() || 
-                    isOwner(userId) || 
-                    (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-                     getUserFamilyId(request.auth.uid) == resource.data.familyId)
-                  );
-      
-      // Allow listing users only when the query is filtered by the requester's familyId,
-      // or if the requester is an admin (who can list all users).
-      allow list: if isSignedIn() && (
-                    isRequestingUserAdmin() || 
-                    (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     request.query.where.get("familyId", null) == getUserFamilyId(request.auth.uid))
-                  );
-
-      // Allow creating users if the requester is an admin.
-      allow create: if isSignedIn() && isRequestingUserAdmin();
-
-      // Allow updating a user if the requester is an admin or the user themselves.
-      allow update: if isSignedIn() && (isRequestingUserAdmin() || isOwner(userId));
-
-      // Allow deleting a user only if the requester is an admin.
-      allow delete: if isSignedIn() && isRequestingUserAdmin();
+      allow read, write: if isSignedIn() && isRequestingUserAdmin();
+      allow read: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && request.query.where.get("familyId", null) == getUserFamilyId(request.auth.uid);
+      allow get: if isSignedIn() && getUserFamilyId(request.auth.uid) == getUserFamilyId(userId);
+      allow update: if isSignedIn() && isOwner(userId);
     }
 
     match /transactionHeads/{headId} {
-      allow read: if isSignedIn();
+       // Admins can read any head. Other users can read heads belonging to their own family.
+      allow get: if isSignedIn() && (isRequestingUserAdmin() || resource.data.familyId == getUserFamilyId(request.auth.uid));
+      // Admins can list all heads. Other users can only list heads filtered by their familyId.
+      allow list: if isSignedIn() && (isRequestingUserAdmin() || request.query.where.get("familyId", null) == getUserFamilyId(request.auth.uid));
+      // Only admins can write (create, update, delete).
       allow write: if isSignedIn() && isRequestingUserAdmin();
     }
 

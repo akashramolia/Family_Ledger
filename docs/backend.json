@@ -35,10 +35,11 @@
       "description": "Represents a category for transactions (e.g., Salary, Rent, Groceries).",
       "properties": {
         "id": { "type": "string", "description": "Unique identifier for the TransactionHead entity." },
+        "familyId": { "type": "string", "description": "The family this transaction head belongs to." },
         "name": { "type": "string", "description": "Name of the transaction head (e.g., 'Salary', 'Rent')." },
         "type": { "type": "string", "description": "Type of transaction (Income, Expense, Investment)." }
       },
-      "required": ["id", "name", "type"]
+      "required": ["id", "familyId", "name", "type"]
     },
     "Transaction": {
       "$schema": "http://json-schema.org/draft-07/schema#",

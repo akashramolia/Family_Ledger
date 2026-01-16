@@ -28,10 +28,11 @@ type TransactionHeadDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   head: TransactionHead | null;
+  familyId: string | null; // Family ID is required for new heads
   onSave: () => void;
 };
 
-export function TransactionHeadDialog({ isOpen, setIsOpen, head, onSave }: TransactionHeadDialogProps) {
+export function TransactionHeadDialog({ isOpen, setIsOpen, head, familyId, onSave }: TransactionHeadDialogProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<TransactionType | ''>('');
   const firestore = useFirestore();
@@ -60,10 +61,9 @@ export function TransactionHeadDialog({ isOpen, setIsOpen, head, onSave }: Trans
     if (!firestore) return;
 
     try {
-      const headData = { name, type };
-
       if (head) {
         // Editing existing head
+        const headData = { name, type };
         const headRef = doc(firestore, 'transactionHeads', head.id);
         await setDoc(headRef, headData, { merge: true });
         toast({
@@ -72,6 +72,11 @@ export function TransactionHeadDialog({ isOpen, setIsOpen, head, onSave }: Trans
         });
       } else {
         // Creating new head
+        if (!familyId) {
+          toast({ variant: "destructive", title: "Family not selected", description: "A family must be selected to create a new head." });
+          return;
+        }
+        const headData = { name, type, familyId };
         const headsCollection = collection(firestore, 'transactionHeads');
         await addDoc(headsCollection, headData);
         toast({

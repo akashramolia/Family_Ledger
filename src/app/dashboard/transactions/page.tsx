@@ -51,9 +51,9 @@ export default function TransactionsPage() {
   const { data: transactions, isLoading: isTransactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
   const headsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'transactionHeads');
-  }, [firestore]);
+    if (!firestore || !currentFamilyId) return null;
+    return query(collection(firestore, 'transactionHeads'), where('familyId', '==', currentFamilyId));
+  }, [firestore, currentFamilyId]);
   const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(headsQuery);
 
   // Memoized Data Processing

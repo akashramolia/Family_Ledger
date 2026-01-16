@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { TransactionHeadDialog } from './transaction-head-dialog';
 import type { TransactionHead } from '@/lib/types';
-import { collection, doc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, deleteDoc, query, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -44,7 +44,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
-export function HeadManagement() {
+type HeadManagementProps = {
+  familyId: string;
+};
+
+export function HeadManagement({ familyId }: HeadManagementProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedHead, setSelectedHead] = useState<TransactionHead | null>(null);
   const firestore = useFirestore();
@@ -53,8 +57,8 @@ export function HeadManagement() {
   const [headQueryKey, setHeadQueryKey] = useState(0);
 
   const headsQuery = useMemoFirebase(
-      () => firestore ? collection(firestore, 'transactionHeads') : null, 
-      [firestore, headQueryKey]
+      () => firestore && familyId ? query(collection(firestore, 'transactionHeads'), where('familyId', '==', familyId)) : null, 
+      [firestore, familyId, headQueryKey]
   );
   const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(headsQuery);
 
@@ -103,7 +107,7 @@ export function HeadManagement() {
               <div>
                   <CardTitle>Transaction Heads</CardTitle>
                   <CardDescription>
-                  Define categories for income, expenses, and investments.
+                  Define categories for this family.
                   </CardDescription>
               </div>
               <Button size="sm" onClick={handleAddNew}>
@@ -182,6 +186,7 @@ export function HeadManagement() {
         isOpen={dialogOpen}
         setIsOpen={setDialogOpen}
         head={selectedHead}
+        familyId={familyId}
         onSave={refreshData}
       />
     </>

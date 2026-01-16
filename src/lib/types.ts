@@ -20,6 +20,7 @@ export interface UserProfile {
 
 export interface TransactionHead {
   id: string;
+  familyId: string;
   name: string;
   type: TransactionType;
 }

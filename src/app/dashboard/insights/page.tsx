@@ -37,9 +37,12 @@ export default function InsightsPage() {
   }, [firestore, currentFamilyId, selectedMemberId]);
   const { data: memberTransactions, isLoading: isTransactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
-  const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(
-    useMemoFirebase(() => firestore ? collection(firestore, 'transactionHeads') : null, [firestore])
-  );
+  const headsQuery = useMemoFirebase(() => {
+    if (!firestore || !currentFamilyId) return null;
+    return query(collection(firestore, 'transactionHeads'), where('familyId', '==', currentFamilyId));
+  }, [firestore, currentFamilyId]);
+
+  const { data: transactionHeads, isLoading: isHeadsLoading } = useCollection<TransactionHead>(headsQuery);
 
   const handleGenerateInsights = async () => {
     if (!user || !currentFamilyId || !memberTransactions || !transactionHeads) {
