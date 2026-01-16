@@ -90,26 +90,6 @@ export function FamilyManagement() {
     setIsDeleteDialogOpen(true);
   }
 
-  // --- State Cleanup Effects ---
-  useEffect(() => {
-    if (!isFamilyDialogOpen) {
-      setSelectedFamily(null);
-    }
-  }, [isFamilyDialogOpen]);
-
-  useEffect(() => {
-    if (!isMemberDialogOpen) {
-      setSelectedFamily(null);
-    }
-  }, [isMemberDialogOpen]);
-
-  useEffect(() => {
-    if (!isDeleteDialogOpen) {
-      setFamilyToDelete(null);
-    }
-  }, [isDeleteDialogOpen]);
-
-
   const handleDeleteFamily = async () => {
     if (!firestore || !familyToDelete) return;
     try {
@@ -128,6 +108,7 @@ export function FamilyManagement() {
       });
     } finally {
         setIsDeleteDialogOpen(false);
+        setFamilyToDelete(null);
     }
   }
 
