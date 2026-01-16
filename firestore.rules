@@ -3,16 +3,110 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // WARNING: TEMPORARY INSECURE RULE FOR DEBUGGING
-    // This allows any signed-in user to read or write any data.
-    // This is NOT for production use.
+
+    // --- Helper Functions ---
     function isSignedIn() {
       return request.auth != null;
     }
 
-    match /{document=**} {
-      allow read, write: if isSignedIn();
+    // Safely get data from a user's profile document.
+    // Returns null if the document doesn't exist.
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+
+    // Get the family ID for a given user.
+    function getUserFamilyId(userId) {
+      let userData = getUserData(userId);
+      if (userData == null) {
+        return null;
+      }
+      return userData.familyId;
+    }
+
+    // Check if the requesting user is an Admin.
+    function isRequestingUserAdmin() {
+      // Ensure the user document exists before checking the role.
+      let docExists = exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      if (!docExists) {
+        return false;
+      }
+      return getUserData(request.auth.uid).role == 'Admin';
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // --- Collection Rules ---
+
+    match /families/{familyId} {
+      allow read: if isSignedIn() && (isRequestingUserAdmin() || getUserFamilyId(request.auth.uid) == familyId);
+      allow write: if isSignedIn() && isRequestingUserAdmin();
+    }
+
+    match /users/{userId} {
+      // Allow reading a user's profile (get) if the requester is an admin,
+      // the owner, or a member of the same family.
+      allow get: if isSignedIn() && (
+                    isRequestingUserAdmin() || 
+                    isOwner(userId) || 
+                    (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+                     getUserFamilyId(request.auth.uid) == resource.data.familyId)
+                  );
+      
+      // Allow listing users only when the query is filtered by the requester's familyId,
+      // or if the requester is an admin (who can list all users).
+      allow list: if isSignedIn() && (
+                    isRequestingUserAdmin() || 
+                    (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                     request.query.where.get("familyId", null) == getUserFamilyId(request.auth.uid))
+                  );
+
+      // Allow creating users if the requester is an admin.
+      allow create: if isSignedIn() && isRequestingUserAdmin();
+
+      // Allow updating a user if the requester is an admin or the user themselves.
+      allow update: if isSignedIn() && (isRequestingUserAdmin() || isOwner(userId));
+
+      // Allow deleting a user only if the requester is an admin.
+      allow delete: if isSignedIn() && isRequestingUserAdmin();
+    }
+
+    match /transactionHeads/{headId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isRequestingUserAdmin();
+    }
+
+    match /transactions/{transactionId} {
+      // Allow reading a list of transactions only if the query is filtered
+      // by a familyId that matches the user's own family (or if admin).
+      allow list: if isSignedIn() && (
+                    isRequestingUserAdmin() ||
+                    (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                     request.query.where.get("familyId", null) == getUserFamilyId(request.auth.uid))
+                  );
+
+      // Allow getting a single transaction if it belongs to the user's family.
+      allow get: if isSignedIn() && (
+                   isRequestingUserAdmin() ||
+                   (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                    resource.data.familyId == getUserFamilyId(request.auth.uid))
+                 );
+
+      // Allow creating a transaction if the userId and familyId in the
+      // new document match the requester's own data.
+      allow create: if isSignedIn() &&
+                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.familyId == getUserFamilyId(request.auth.uid);
+
+      // Allow updating/deleting a transaction if the requester is an admin
+      // or the user who originally created the transaction.
+      allow update, delete: if isSignedIn() && (
+                              isRequestingUserAdmin() || 
+                              resource.data.userId == request.auth.uid
+                            );
     }
   }
 }
