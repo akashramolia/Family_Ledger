@@ -205,9 +205,8 @@ export default function AdminTransactionsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Head</TableHead>
-                <TableHead>Notes</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="hidden md:table-cell">Notes</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
               </TableRow>
@@ -215,7 +214,7 @@ export default function AdminTransactionsPage() {
             <TableBody>
               {filteredTransactions.length === 0 ? (
                  <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     No transactions found for the selected filters.
                   </TableCell>
                 </TableRow>
@@ -240,9 +239,11 @@ export default function AdminTransactionsPage() {
                         </div>
                       </TableCell>
                       <TableCell>
+                        <div className="font-medium truncate">{head.name}</div>
                         <Badge 
                           variant="outline"
                           className={cn(
+                              'text-xs',
                               head.type === 'Income' && 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800',
                               head.type === 'Expense' && 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800',
                               head.type === 'Investment' && 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
@@ -251,8 +252,7 @@ export default function AdminTransactionsPage() {
                           {head.type}
                         </Badge>
                       </TableCell>
-                      <TableCell className="truncate">{head.name}</TableCell>
-                      <TableCell className="max-w-[200px] truncate text-muted-foreground">{tx.notes || '-'}</TableCell>
+                      <TableCell className="hidden md:table-cell max-w-[200px] truncate text-muted-foreground">{tx.notes || '-'}</TableCell>
                       <TableCell className="hidden md:table-cell">{formatDate(tx.date)}</TableCell>
                       <TableCell className={cn(
                         "text-right font-medium",
@@ -269,7 +269,7 @@ export default function AdminTransactionsPage() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={5} className="text-right font-bold">Total</TableCell>
+                <TableCell colSpan={4} className="text-right font-bold">Total</TableCell>
                 <TableCell className="text-right font-bold">
                   {formatCurrency(totalFilteredAmount)}
                 </TableCell>
