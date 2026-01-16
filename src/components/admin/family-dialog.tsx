@@ -28,27 +28,17 @@ type FamilyDialogProps = {
 
 export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: FamilyDialogProps) {
   const [name, setName] = useState('');
-  const [didSave, setDidSave] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (isOpen) {
-      if (family) {
-        setName(family.name);
-      } else {
-        setName('');
-      }
-      setDidSave(false);
+    if (family) {
+      setName(family.name);
+    } else {
+      setName('');
     }
   }, [family, isOpen]);
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open && didSave) {
-      onSave(); // Trigger refresh only when closing after a save
-    }
-    setIsOpen(open);
-  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -92,7 +82,7 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
           description: `The "${name}" family has been created.`,
         });
       }
-      setDidSave(true);
+      onSave();
       setIsOpen(false);
     } catch (error) {
        toast({
@@ -104,7 +94,7 @@ export function FamilyDialog({ isOpen, setIsOpen, family, user, onSave }: Family
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{family ? 'Edit' : 'Create'} Family</DialogTitle>

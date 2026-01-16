@@ -27,11 +27,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  useFirestore, useCollection, useMemoFirebase, initializeFirebase, useFirebaseApp
+  useFirestore, useCollection, useMemoFirebase, useFirebaseApp
 } from '@/firebase';
 import type { Family, UserProfile, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { collection, doc, setDoc, deleteDoc, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, query, where, getDocs } from 'firebase/firestore';
 import { PlusCircle, Trash2, Edit, Save } from 'lucide-react';
 import { createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
 import { initializeApp, deleteApp } from 'firebase/app';
@@ -50,6 +50,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
   const [newMemberPassword, setNewMemberPassword] = useState('');
   const [newMemberRole, setNewMemberRole] = useState<UserRole>('Member');
   const [editingMember, setEditingMember] = useState<UserProfile | null>(null);
+  const [didChange, setDidChange] = useState(false);
 
   const firestore = useFirestore();
   const mainApp = useFirebaseApp();
@@ -64,21 +65,26 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
   const { data: members, isLoading } = useCollection<UserProfile>(membersQuery);
   
-  const refreshData = useCallback(() => {
+  const localRefresh = useCallback(() => {
     setMemberQueryKey(prev => prev + 1);
-    onSave();
-  },[onSave]);
+    setDidChange(true);
+  },[]);
 
 
   useEffect(() => {
-    if (!isOpen) {
-      setNewMemberName('');
-      setNewMemberEmail('');
-      setNewMemberPassword('');
-      setNewMemberRole('Member');
-      setEditingMember(null);
+    if (!isOpen && didChange) {
+      onSave();
     }
-  }, [isOpen]);
+    // Reset state when dialog opens or closes
+    setNewMemberName('');
+    setNewMemberEmail('');
+    setNewMemberPassword('');
+    setNewMemberRole('Member');
+    setEditingMember(null);
+    if (isOpen) {
+      setDidChange(false);
+    }
+  }, [isOpen, didChange, onSave]);
 
   const handleAddMember = async () => {
     if (!newMemberName || !newMemberEmail || !newMemberPassword) {
@@ -125,7 +131,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
         setNewMemberEmail('');
         setNewMemberPassword('');
         setNewMemberRole('Member');
-        refreshData();
+        localRefresh();
       } else {
         throw new Error("User creation in Auth succeeded, but no user object was returned.");
       }
@@ -160,7 +166,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
 
       toast({ title: 'Member updated!' });
       setEditingMember(null);
-      refreshData();
+      localRefresh();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error updating member.', description: (error as Error).message });
     }
@@ -174,7 +180,7 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
       const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
       toast({ title: 'Member profile removed.', description: "The user's authentication record is not removed." });
-      refreshData();
+      localRefresh();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
     }
@@ -289,5 +295,3 @@ export function MemberManagementDialog({ isOpen, setIsOpen, family, onSave }: Me
     </Dialog>
   );
 }
-
-    
