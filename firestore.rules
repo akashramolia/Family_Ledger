@@ -33,9 +33,9 @@ service cloud.firestore {
     
     // Rules for collections
     match /users/{userId} {
-      // GET: Allow reading a single user document if admin, owner, or in the same family.
-      // This rule is now non-recursive.
-      allow get: if (userExists() && isAdmin()) || isOwner(userId) || (userExists() && get(/databases/$(database)/documents/users/$(userId)).data.familyId == userDoc().data.familyId);
+      // GET: Allow reading a single user document if admin or owner.
+      // Temporarily removed same-family check to diagnose client crash.
+      allow get: if (userExists() && isAdmin()) || isOwner(userId);
 
       // LIST: Allow querying the users collection only if filtering by the user's own familyId.
       allow list: if (userExists() && isAdmin()) || (userExists() && request.query.where.familyId == userFamilyId());
