@@ -13,19 +13,28 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function userFamilyId() {
       // This function gets the familyId from the requesting user's own profile document.
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.familyId;
+      return userDoc().data.familyId;
     }
     
     function isAdmin() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      // Safely check for role only if the doc exists.
+      return isSignedIn() && userExists() && userDoc().data.role == 'Admin';
     }
     
     // Rules for collections
     match /users/{userId} {
       // Allow read if user is admin, owner, or in the same family.
-      allow read: if isAdmin() || isOwner(userId) || get(/databases/$(database)/documents/users/$(userId)).data.familyId == userFamilyId();
+      allow read: if isAdmin() || isOwner(userId) || (userExists() && get(/databases/$(database)/documents/users/$(userId)).data.familyId == userFamilyId());
       // Users can only write to their own profile (or if they are an admin).
       allow write: if isAdmin() || isOwner(userId);
     }
@@ -47,15 +56,15 @@ service cloud.firestore {
     match /transactions/{transactionId} {
       // An Admin can list any transactions.
       // A regular user can only list transactions if they filter their query by their own familyId.
-      allow list: if isAdmin() || (isSignedIn() && request.query.where.find(p => p[0] == "familyId" && p[2] == userFamilyId()));
+      allow list: if isAdmin() || (userExists() && request.query.familyId == userFamilyId());
       
       // An Admin can get any single transaction.
       // A regular user can only get a transaction if it belongs to their family.
-      allow get: if isAdmin() || (isSignedIn() && get(path).data.familyId == userFamilyId());
+      allow get: if isAdmin() || (userExists() && get(path).data.familyId == userFamilyId());
       
       // An Admin can write any transaction.
       // A regular user can only write a transaction if the data being sent belongs to their family.
-      allow write: if isAdmin() || (isSignedIn() && request.resource.data.familyId == userFamilyId());
+      allow write: if isAdmin() || (userExists() && request.resource.data.familyId == userFamilyId());
     }
   }
 }
