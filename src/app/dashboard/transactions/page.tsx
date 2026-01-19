@@ -207,7 +207,7 @@ export default function TransactionsPage() {
         </CardHeader>
         <CardContent>
           <div className="min-w-full overflow-x-auto">
-            <Table>
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Member</TableHead>
@@ -280,10 +280,10 @@ export default function TransactionsPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => handleEdit(tx)}>
+                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleEdit(tx); }}>
                                   <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleDelete(tx)} className="text-destructive">
+                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleDelete(tx); }} className="text-destructive">
                                   <Trash2 className="mr-2 h-4 w-4" /> Delete
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
