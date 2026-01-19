@@ -14,13 +14,13 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, PlusCircle, ArrowRightLeft, Shield } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, ArrowRightLeft, Shield, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AddTransactionDialog } from '@/components/add-transaction-dialog';
 
-export default function DashboardLayout({
+function DashboardLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -41,7 +41,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <SidebarProvider>
+    <>
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
@@ -76,6 +76,14 @@ export default function DashboardLayout({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="AI Insights" onClick={() => setOpenMobile(false)}>
+                    <Link href="/dashboard/insights">
+                        <Sparkles />
+                        <span>AI Insights</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
             {userProfile && userProfile.role === 'Admin' && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Admin Dashboard" onClick={() => setOpenMobile(false)}>
@@ -101,6 +109,18 @@ export default function DashboardLayout({
           userId={user.uid} 
         />
       )}
+    </>
+  );
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarProvider>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
     </SidebarProvider>
   );
 }
