@@ -66,7 +66,7 @@ export function LoginCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Welcome Back!</CardTitle>
+        <CardTitle>Welcome!</CardTitle>
         <CardDescription>Enter your credentials to access your account.</CardDescription>
       </CardHeader>
       <CardContent>
