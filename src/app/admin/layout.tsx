@@ -30,7 +30,7 @@ function AdminLayoutContent({
   
   useEffect(() => {
     if (!isUserLoading && !user) {
-      router.push('/login');
+      router.push('/');
     }
     // Also check if the user is an Admin
     if (!isUserLoading && userProfile && userProfile.role !== 'Admin') {
