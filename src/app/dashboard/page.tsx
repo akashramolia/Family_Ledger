@@ -108,7 +108,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="font-headline text-2xl sm:text-3xl font-bold tracking-tight">
-          Welcome Back, {userProfile.name.split(' ')[0]}!
+          Welcome, {userProfile.name.split(' ')[0]}!
         </h2>
       </div>
       <div className="grid w-full max-w-sm items-center gap-1.5">
