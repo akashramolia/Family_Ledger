@@ -18,13 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -34,7 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { Edit, PlusCircle, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Family, UserProfile } from '@/lib/types';
@@ -161,23 +154,20 @@ export function FamilyManagement() {
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                       {family.createdAt ? formatDate(family.createdAt) : 'N/A'}
                     </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleFamilyDialogOpen(family); }}>Edit Family</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleMemberDialogOpen(family); }}>Manage Members</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleDeleteDialogOpen(family); }} className="text-destructive">
-                            Delete Family
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <TableCell className="text-right">
+                       <div className="flex items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" onClick={() => handleMemberDialogOpen(family)}>
+                          Manage Members
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleFamilyDialogOpen(family)}>
+                          <Edit className="h-4 w-4" />
+                          <span className="sr-only">Edit Family</span>
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDeleteDialogOpen(family)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete Family</span>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

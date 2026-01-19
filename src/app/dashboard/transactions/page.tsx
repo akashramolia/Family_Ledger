@@ -14,9 +14,8 @@ import type { Transaction, TransactionHead, UserProfile, TransactionType } from 
 import { collection, query, where, doc, deleteDoc } from 'firebase/firestore';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { X, MoreHorizontal, Edit, Trash2 } from 'lucide-react';
+import { X, Edit, Trash2 } from 'lucide-react';
 import { startOfMonth, endOfMonth, format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { EditTransactionDialog } from '@/components/edit-transaction-dialog';
@@ -271,22 +270,16 @@ export default function TransactionsPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           {canModify && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button size="icon" variant="ghost">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                  <span className="sr-only">Actions</span>
+                            <div className="flex items-center justify-end gap-2">
+                                <Button variant="ghost" size="icon" onClick={() => handleEdit(tx)}>
+                                    <Edit className="h-4 w-4" />
+                                    <span className="sr-only">Edit Transaction</span>
                                 </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleEdit(tx); }}>
-                                  <Edit className="mr-2 h-4 w-4" /> Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleDelete(tx); }} className="text-destructive">
-                                  <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                <Button variant="ghost" size="icon" onClick={() => handleDelete(tx)} className="text-destructive hover:text-destructive">
+                                    <Trash2 className="h-4 w-4" />
+                                    <span className="sr-only">Delete Transaction</span>
+                                </Button>
+                            </div>
                           )}
                         </TableCell>
                       </TableRow>
