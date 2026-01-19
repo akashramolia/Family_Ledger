@@ -110,15 +110,6 @@ export function FamilyManagement() {
         setFamilyToDelete(null);
     }
   }, [firestore, familyToDelete, handleDataChange, toast]);
-  
-  const handleDialogClose = useCallback((setter: React.Dispatch<React.SetStateAction<boolean>>) => {
-    return (open: boolean) => {
-      if (!open) {
-        setSelectedFamily(null);
-      }
-      setter(open);
-    };
-  }, []);
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
@@ -206,7 +197,7 @@ export function FamilyManagement() {
 
       <FamilyDialog
         isOpen={isFamilyDialogOpen}
-        onOpenChange={handleDialogClose(setIsFamilyDialogOpen)}
+        onOpenChange={setIsFamilyDialogOpen}
         family={selectedFamily}
         user={authUser}
         onDataChange={handleDataChange}
@@ -215,7 +206,7 @@ export function FamilyManagement() {
       {selectedFamily && (
         <MemberManagementDialog
           isOpen={isMemberDialogOpen}
-          onOpenChange={handleDialogClose(setIsMemberDialogOpen)}
+          onOpenChange={setIsMemberDialogOpen}
           familyId={selectedFamily.id}
           familyName={selectedFamily.name}
           onDataChange={handleDataChange}

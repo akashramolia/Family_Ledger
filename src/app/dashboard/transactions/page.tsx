@@ -125,7 +125,6 @@ export default function TransactionsPage() {
       toast({ variant: 'destructive', title: 'Error deleting transaction', description: (error as Error).message });
     } finally {
       setIsDeleteOpen(false);
-      setSelectedTransaction(null);
     }
   };
 
@@ -207,7 +206,7 @@ export default function TransactionsPage() {
         </CardHeader>
         <CardContent>
           <div className="min-w-full overflow-x-auto">
-            <Table className="min-w-[640px]">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Member</TableHead>
