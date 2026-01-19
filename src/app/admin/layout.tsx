@@ -14,7 +14,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, Users, FileText, Settings, Home, ArrowRightLeft } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Home, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -96,14 +96,6 @@ function AdminLayoutContent({
                         <span>All Transactions</span>
                     </Link>
                 </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Settings" onClick={() => setOpenMobile(false)}>
-                <Link href="#">
-                  <Settings />
-                  <span>Settings</span>
-                </Link>
-              </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>

@@ -14,7 +14,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, PlusCircle, ArrowRightLeft, Shield, Sparkles } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, ArrowRightLeft, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -76,14 +76,6 @@ function DashboardLayoutContent({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="AI Insights" onClick={() => setOpenMobile(false)}>
-                    <Link href="/dashboard/insights">
-                        <Sparkles />
-                        <span>AI Insights</span>
-                    </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
             {userProfile && userProfile.role === 'Admin' && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Admin Dashboard" onClick={() => setOpenMobile(false)}>
@@ -112,6 +104,7 @@ function DashboardLayoutContent({
     </>
   );
 }
+
 
 export default function DashboardLayout({
   children,
