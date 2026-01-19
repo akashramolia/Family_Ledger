@@ -42,10 +42,9 @@ type MemberManagementDialogProps = {
   onOpenChange: (isOpen: boolean) => void;
   familyId: string;
   familyName: string;
-  onDataChange: () => void;
 };
 
-export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyName, onDataChange }: MemberManagementDialogProps) {
+export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyName }: MemberManagementDialogProps) {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [newMemberPassword, setNewMemberPassword] = useState('');
@@ -56,16 +55,12 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
   const mainApp = useFirebaseApp();
   const { toast } = useToast();
 
-  const [memberQueryKey, setMemberQueryKey] = useState(0);
-
   const membersQuery = useMemoFirebase(() => {
     if (!firestore || !familyId) return null;
     return query(collection(firestore, 'users'), where('familyId', '==', familyId));
-  }, [firestore, familyId, memberQueryKey]);
+  }, [firestore, familyId]);
 
   const { data: members, isLoading } = useCollection<UserProfile>(membersQuery);
-
-  const refreshLocalData = () => setMemberQueryKey(prev => prev + 1);
 
   // Effect to reset form state when dialog is opened.
   useEffect(() => {
@@ -75,7 +70,6 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
         setNewMemberPassword('');
         setNewMemberRole('Member');
         setEditingMember(null);
-        refreshLocalData(); // Refresh local member list
     }
   }, [isOpen]);
 
@@ -118,8 +112,6 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
         });
 
         toast({ title: 'Member created!', description: "The user can now log in with the provided credentials."});
-        onDataChange(); 
-        refreshLocalData();
         setNewMemberName('');
         setNewMemberEmail('');
         setNewMemberPassword('');
@@ -154,8 +146,6 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
 
       toast({ title: 'Member updated!' });
       setEditingMember(null);
-      onDataChange(); 
-      refreshLocalData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error updating member.', description: (error as Error).message });
     }
@@ -167,8 +157,6 @@ export function MemberManagementDialog({ isOpen, onOpenChange, familyId, familyN
       const memberRef = doc(firestore, 'users', memberId);
       await deleteDoc(memberRef);
       toast({ title: 'Member profile removed.', description: "The user's authentication record is not removed." });
-      onDataChange();
-      refreshLocalData();
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error removing member.', description: (error as Error).message });
     }

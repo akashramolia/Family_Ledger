@@ -54,17 +54,11 @@ export function HeadManagement({ familyId }: HeadManagementProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const [headQueryKey, setHeadQueryKey] = useState(0);
-
   const headsQuery = useMemoFirebase(
       () => firestore && familyId ? query(collection(firestore, 'transactionHeads'), where('familyId', '==', familyId)) : null, 
-      [firestore, familyId, headQueryKey]
+      [firestore, familyId]
   );
   const { data: transactionHeads, isLoading } = useCollection<TransactionHead>(headsQuery);
-
-  const refreshData = useCallback(() => {
-    setHeadQueryKey(prev => prev + 1);
-  }, []);
 
   const handleEdit = (head: TransactionHead) => {
     setSelectedHead(head);
@@ -85,7 +79,6 @@ export function HeadManagement({ familyId }: HeadManagementProps) {
         title: "Transaction head deleted",
         description: "The category has been removed.",
       });
-      refreshData();
     } catch (error) {
        toast({
         variant: "destructive",
@@ -187,7 +180,6 @@ export function HeadManagement({ familyId }: HeadManagementProps) {
         setIsOpen={setDialogOpen}
         head={selectedHead}
         familyId={familyId}
-        onSave={refreshData}
       />
     </>
   );

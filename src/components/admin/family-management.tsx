@@ -38,7 +38,7 @@ import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Family, UserProfile } from '@/lib/types';
-import { collection, query, doc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { FamilyDialog } from './family-dialog';
@@ -56,23 +56,17 @@ export function FamilyManagement() {
   const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
 
-  const [queryKey, setQueryKey] = useState(0);
-
   const familiesQuery = useMemoFirebase(
     () => (firestore ? collection(firestore, 'families') : null),
-    [firestore, queryKey]
+    [firestore]
   );
   const { data: families, isLoading: familiesLoading } = useCollection<Family>(familiesQuery);
   
   const usersQuery = useMemoFirebase(
       () => (firestore ? collection(firestore, 'users') : null),
-      [firestore, queryKey]
+      [firestore]
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
-
-  const handleDataChange = useCallback(() => {
-    setQueryKey(prev => prev + 1);
-  }, []);
 
   const handleFamilyDialogOpen = useCallback((family: Family | null) => {
     setSelectedFamily(family);
@@ -98,7 +92,6 @@ export function FamilyManagement() {
         title: "Family deleted",
         description: "The family has been removed.",
       });
-      handleDataChange();
     } catch(error) {
        toast({
         variant: "destructive",
@@ -107,9 +100,8 @@ export function FamilyManagement() {
       });
     } finally {
         setIsDeleteDialogOpen(false);
-        setFamilyToDelete(null);
     }
-  }, [firestore, familyToDelete, handleDataChange, toast]);
+  }, [firestore, familyToDelete, toast]);
 
   if (familiesLoading || usersLoading || isAuthLoading) {
       return <div>Loading family data...</div>
@@ -200,7 +192,6 @@ export function FamilyManagement() {
         onOpenChange={setIsFamilyDialogOpen}
         family={selectedFamily}
         user={authUser}
-        onDataChange={handleDataChange}
       />
       
       {selectedFamily && (
@@ -209,7 +200,6 @@ export function FamilyManagement() {
           onOpenChange={setIsMemberDialogOpen}
           familyId={selectedFamily.id}
           familyName={selectedFamily.name}
-          onDataChange={handleDataChange}
         />
       )}
       

@@ -29,10 +29,9 @@ type TransactionHeadDialogProps = {
   setIsOpen: (isOpen: boolean) => void;
   head: TransactionHead | null;
   familyId: string | null; // Family ID is required for new heads
-  onSave: () => void;
 };
 
-export function TransactionHeadDialog({ isOpen, setIsOpen, head, familyId, onSave }: TransactionHeadDialogProps) {
+export function TransactionHeadDialog({ isOpen, setIsOpen, head, familyId }: TransactionHeadDialogProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<TransactionType | ''>('');
   const firestore = useFirestore();
@@ -85,7 +84,6 @@ export function TransactionHeadDialog({ isOpen, setIsOpen, head, familyId, onSav
         });
       }
 
-      onSave();
       setIsOpen(false);
     } catch(error) {
       toast({
