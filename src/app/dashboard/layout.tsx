@@ -9,6 +9,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarInset,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
@@ -27,6 +28,7 @@ export default function DashboardLayout({
   const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
+  const { setOpenMobile } = useSidebar();
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -50,7 +52,7 @@ export default function DashboardLayout({
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Dashboard">
+              <SidebarMenuButton asChild tooltip="Dashboard" onClick={() => setOpenMobile(false)}>
                 <Link href="/dashboard">
                   <LayoutDashboard />
                   <span>Dashboard</span>
@@ -58,13 +60,16 @@ export default function DashboardLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Add Transaction" onClick={() => setIsAddTransactionOpen(true)}>
+              <SidebarMenuButton tooltip="Add Transaction" onClick={() => {
+                setIsAddTransactionOpen(true);
+                setOpenMobile(false);
+              }}>
                 <PlusCircle />
                 <span>Add Transaction</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="All Transactions">
+              <SidebarMenuButton asChild tooltip="All Transactions" onClick={() => setOpenMobile(false)}>
                 <Link href="/dashboard/transactions">
                   <ArrowRightLeft />
                   <span>All Transactions</span>
@@ -73,7 +78,7 @@ export default function DashboardLayout({
             </SidebarMenuItem>
             {userProfile && userProfile.role === 'Admin' && (
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Admin Dashboard">
+                <SidebarMenuButton asChild tooltip="Admin Dashboard" onClick={() => setOpenMobile(false)}>
                   <Link href="/admin">
                     <Shield />
                     <span>Admin Dashboard</span>

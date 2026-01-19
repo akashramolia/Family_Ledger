@@ -9,6 +9,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarInset,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useUser } from '@/firebase';
@@ -25,6 +26,7 @@ export default function AdminLayout({
 }) {
   const { user, userProfile, isUserLoading } = useUser();
   const router = useRouter();
+  const { setOpenMobile } = useSidebar();
   
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -56,7 +58,7 @@ export default function AdminLayout({
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Dashboard">
+              <SidebarMenuButton asChild tooltip="Dashboard" onClick={() => setOpenMobile(false)}>
                 <Link href="/admin">
                   <LayoutDashboard />
                   <span>Dashboard</span>
@@ -64,7 +66,7 @@ export default function AdminLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Member Dashboard">
+              <SidebarMenuButton asChild tooltip="Member Dashboard" onClick={() => setOpenMobile(false)}>
                 <Link href="/dashboard">
                   <Home />
                   <span>Member Dashboard</span>
@@ -72,7 +74,7 @@ export default function AdminLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Families">
+              <SidebarMenuButton asChild tooltip="Families" onClick={() => setOpenMobile(false)}>
                 <Link href="/admin?tab=families">
                   <Users />
                   <span>Families</span>
@@ -80,7 +82,7 @@ export default function AdminLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Transaction Heads">
+              <SidebarMenuButton asChild tooltip="Transaction Heads" onClick={() => setOpenMobile(false)}>
                 <Link href="/admin?tab=heads">
                   <FileText />
                   <span>Transaction Heads</span>
@@ -88,7 +90,7 @@ export default function AdminLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="All Transactions">
+                <SidebarMenuButton asChild tooltip="All Transactions" onClick={() => setOpenMobile(false)}>
                     <Link href="/admin/transactions">
                         <ArrowRightLeft />
                         <span>All Transactions</span>
@@ -96,7 +98,7 @@ export default function AdminLayout({
                 </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Settings">
+              <SidebarMenuButton asChild tooltip="Settings" onClick={() => setOpenMobile(false)}>
                 <Link href="#">
                   <Settings />
                   <span>Settings</span>

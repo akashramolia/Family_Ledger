@@ -201,7 +201,7 @@ export default function AdminTransactionsPage() {
           <CardTitle>All Transactions</CardTitle>
         </CardHeader>
         <CardContent>
-           <Table className="min-w-[640px]">
+           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
